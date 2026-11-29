@@ -101,15 +101,13 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
     const char = s[right];
     const index = right;
     const isNeeded = need.has(char);
-    if (isNeeded) {
-      addStep(
-        'read',
-        '读取右端字符',
-        `检查 s[${index}]="${char}"；此时窗口是 [${left}, ${right})，R 指向待纳入位置 ${index}。`,
-        char,
-        index,
-      );
-    }
+    addStep(
+      'read',
+      isNeeded ? '读取右端字符' : '检查当前字符',
+      `检查 s[${index}]="${char}"；此时窗口是 [${left}, ${right})，R 指向待判断位置 ${index}。`,
+      char,
+      index,
+    );
 
     right++;
     if (isNeeded) {
@@ -163,6 +161,13 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
 
       const removed = s[left];
       const removedIndex = left;
+      addStep(
+        'shrink',
+        need.has(removed) ? '移出左端字符' : '越过无关字符',
+        `准备移出 s[${removedIndex}]="${removed}"；${need.has(removed) ? `当前频次为 ${window.get(removed) || 0}，需求 ${need.get(removed)}。` : '该字符不在 need 中，因此 valid 不会变化。'}`,
+        removed,
+        removedIndex,
+      );
       if (need.has(removed)) {
         const previousCount = window.get(removed) || 0;
         if (previousCount === need.get(removed)) valid--;
@@ -175,16 +180,8 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
         const stillValid = remaining >= (need.get(removed) || 0);
         addStep(
           'shrink',
-          stillValid ? '移出左端字符' : '移出并失去覆盖',
-          `窗口频次 ${removed}：${remaining + 1} → ${remaining}（需求 ${need.get(removed)}）；left 从 ${removedIndex} 到 ${left}。${stillValid ? `${removed} 仍达标，valid 保持 ${valid}，窗口继续有效。` : `${removed} 从达标变不足，valid 降为 ${valid}，必须重新扩张。`}`,
-          removed,
-          removedIndex,
-        );
-      } else {
-        addStep(
-          'shrink',
-          '越过无关字符',
-          `移出 s[${removedIndex}]="${removed}"；它不属于 need，因此 valid 不变，只把 left 从 ${removedIndex} 推进到 ${left}。`,
+          stillValid ? '移出后仍覆盖' : '移出后失去覆盖',
+          `移出后 ${removed} 的频次是 ${remaining}/${need.get(removed)}，left 已到 ${left}；${stillValid ? `需求仍满足，valid 保持 ${valid}，可以继续收缩。` : `需求不再满足，valid 降为 ${valid}，窗口停止收缩。`}`,
           removed,
           removedIndex,
         );

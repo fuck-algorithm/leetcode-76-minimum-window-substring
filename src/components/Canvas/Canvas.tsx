@@ -13,7 +13,7 @@ interface CanvasProps {
 const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState({ width: 800, height: 400 });
+  const [dimensions, setDimensions] = useState({ width: 800, height: 560 });
   const [transform, setTransform] = useState(d3.zoomIdentity);
 
   // 用 ResizeObserver 跟随网格重排，避免初次测量到隐藏/折叠尺寸后画布停留在 16×16。
@@ -24,7 +24,7 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
     const updateDimensions = () => {
       const { width, height } = container.getBoundingClientRect();
       if (width > 0 && height > 0) {
-        setDimensions({ width: Math.max(1, width - 20), height: Math.max(1, height - 20) });
+        setDimensions({ width: Math.max(1, width - 1), height: Math.max(1, height - 1) });
       }
     };
 
@@ -40,73 +40,72 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
 
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
-    svg.append('defs').append('marker')
-      .attr('id', 'focus-arrow-head')
-      .attr('viewBox', '0 0 10 10')
-      .attr('refX', 8)
-      .attr('refY', 5)
-      .attr('markerWidth', 5)
-      .attr('markerHeight', 5)
-      .attr('orient', 'auto-start-reverse')
-      .append('path')
-      .attr('d', 'M0,0 L10,5 L0,10 z')
-      .attr('fill', '#fbbf24');
-    const flowMarkers = svg.select('defs');
-    for (const [id, color, orient] of [['flow-in-head', '#34d399', 'auto-start-reverse'], ['flow-out-head', '#fb7185', 'auto']]) {
-      flowMarkers.append('marker')
-        .attr('id', id)
-        .attr('viewBox', '0 0 10 10')
-        .attr('refX', 8)
-        .attr('refY', 5)
-        .attr('markerWidth', 5)
-        .attr('markerHeight', 5)
-        .attr('orient', orient)
-        .append('path')
-        .attr('d', 'M0,0 L10,5 L0,10 z')
-        .attr('fill', color);
-    }
-
-    const width = Math.max(dimensions.width, s.length * 26 + 24);
-    const height = Math.max(dimensions.height, 640);
-    const minCharWidth = 26;
-    const charWidth = Math.max(minCharWidth, Math.min(32, (width - 80) / s.length));
-    const charHeight = 32;
+    // 画布只使用 L/R 边界卡片，不创建方向箭头 marker。
+    const height = dimensions.height;
+    const targetCharacterCount = currentStep.need.size;
+    const width = Math.max(dimensions.width, s.length * 24 + 64, targetCharacterCount * 72 + 64);
+    const charWidth = (width * 0.92) / Math.max(s.length, 1);
+    const charHeight = Math.max(32, Math.min(56, height * 0.09));
+    const charFontSize = Math.max(7, Math.min(14, charWidth * 0.58));
+    const indexFontSize = Math.max(5, Math.min(9, charWidth * 0.48));
     const contentWidth = s.length * charWidth;
-    const startX = Math.max(12, (width - contentWidth) / 2);
+    const startX = Math.max(0, (width - contentWidth) / 2);
 
-    // Anchor the same teaching lanes to the top edge at every viewport size; do not re-center
-    // individual lanes, which made pointers, frequency cards and status badges drift apart.
-    const gap = (base: number) => base;
-    const legendY = 22;
-    const legendItemWidth = 100;
+    const chars = Array.from(currentStep.need.keys()).sort();
+    const frequencyColumns = Math.max(1, Math.min(chars.length, Math.floor((width - 32) / 72)));
+    const frequencyRows = Math.ceil(chars.length / frequencyColumns);
+    const freqWidth = Math.min(120, (width * 0.84) / frequencyColumns);
+    const freqStartX = (width - frequencyColumns * freqWidth) / 2;
+    // 分区按视口高度与频次表行数排布，保证内容留在实际绘图区内。
+    const verticalScale = Math.max(0.72, Math.min(1.65, height / 560));
+    const isCompactCanvas = dimensions.width < 600;
+    const frequencyRowPitch = Math.min(66 * verticalScale, (height * (isCompactCanvas ? 0.28 : 0.38)) / frequencyRows);
+    const frequencyScale = frequencyRowPitch / (66 * verticalScale);
+    const laneY = (ratio: number) => height * ratio;
+    const legendY = laneY(0.07);
+    const legendItemWidth = Math.min(100, width / 4);
     const legendStartX = (width - legendItemWidth * 3) / 2;
-    const titleY = 48;
-    const stringY = 148;
-    const leftPointerTopY = stringY - 22;
-    const rightPointerTopY = stringY + charHeight + 54;
-    const statusY = stringY + charHeight + 126;
-    const targetY = statusY + 42;
-    const freqY = targetY + 78;
+    const operationWidth = Math.max(86, currentStep.operation.length * 12 + 24);
+    const titleY = isCompactCanvas ? 20 : Math.max(laneY(0.15), 112);
+    const operationY = isCompactCanvas ? 84 : titleY - 16;
+    const operationX = isCompactCanvas ? dimensions.width - operationWidth - 12 : 12;
+    const compactTitleY = isCompactCanvas ? 126 : titleY;
+    const stringY = isCompactCanvas ? laneY(0.46) : laneY(0.28);
+    const leftPointerTopY = stringY - (isCompactCanvas ? 18 : 34) * verticalScale;
+    const rightPointerTopY = stringY + charHeight + (isCompactCanvas ? 58 : 44) * verticalScale;
+    const frequencyAreaHeight = frequencyRows * frequencyRowPitch;
+    const frequencyAreaTop = isCompactCanvas
+      ? laneY(0.66)
+      : Math.max(laneY(0.72), height - frequencyAreaHeight - 12);
+    const freqY = frequencyAreaTop + 10 * verticalScale;
+    const targetY = isCompactCanvas
+      ? laneY(0.73)
+      : Math.max(laneY(0.64), frequencyAreaTop - 76 * verticalScale);
+    const statusY = isCompactCanvas
+      ? laneY(0.56)
+      : Math.max(laneY(0.52), targetY - 66 * verticalScale);
+    const hasWideCanvas = width > dimensions.width + 1;
     const adjustedLegendY = legendY;
     const adjustedTitleY = titleY;
     const adjustedStringY = stringY;
-    const adjustedLeftPointerTopY = leftPointerTopY;
-    const adjustedRightPointerBottomY = rightPointerTopY;
-    const adjustedStatusY = statusY;
-    const adjustedTargetY = targetY;
-    const adjustedFreqY = freqY;
-    const flowTrackY = stringY + charHeight + 146;
+    const leftPointerX = (index: number) => startX + index * charWidth;
+    const rightPointerX = (index: number) => startX + index * charWidth;
+    const adjustedLeftPointerTopY = Math.max(28, leftPointerTopY);
+    const adjustedRightPointerBottomY = Math.min(height - 28, rightPointerTopY);
+    const adjustedStatusY = statusY + (isCompactCanvas ? height * 0.57 : 0);
+    const adjustedTargetY = targetY + (isCompactCanvas ? height * 0.57 : 0);
     const infoShiftY = 0;
 
     // 绘制图例
-    svg.append('rect')
+    const legend = svg.append('g').attr('transform', `translate(${hasWideCanvas ? (dimensions.width - width) / 2 : 0}, 0)`);
+    legend.append('rect')
       .attr('x', legendStartX)
       .attr('y', adjustedLegendY - 8)
       .attr('width', 16)
       .attr('height', 12)
       .attr('rx', 2)
       .attr('fill', '#f59e0b');
-    svg.append('text')
+    legend.append('text')
       .attr('x', legendStartX + 20)
       .attr('y', adjustedLegendY)
       .attr('fill', '#e0e0e0')
@@ -114,14 +113,14 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       .text('当前窗口');
 
     // 图例2: 最优解
-    svg.append('rect')
+    legend.append('rect')
       .attr('x', legendStartX + legendItemWidth)
       .attr('y', adjustedLegendY - 8)
       .attr('width', 16)
       .attr('height', 12)
       .attr('rx', 2)
       .attr('fill', '#10b981');
-    svg.append('text')
+    legend.append('text')
       .attr('x', legendStartX + legendItemWidth + 20)
       .attr('y', adjustedLegendY)
       .attr('fill', '#e0e0e0')
@@ -129,14 +128,14 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       .text('当前最优解');
 
     // 图例3: 窗口外字符
-    svg.append('rect')
+    legend.append('rect')
       .attr('x', legendStartX + legendItemWidth * 2)
       .attr('y', adjustedLegendY - 8)
       .attr('width', 16)
       .attr('height', 12)
       .attr('rx', 2)
       .attr('fill', '#374151');
-    svg.append('text')
+    legend.append('text')
       .attr('x', legendStartX + legendItemWidth * 2 + 20)
       .attr('y', adjustedLegendY)
       .attr('fill', '#e0e0e0')
@@ -156,7 +155,6 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
     }
 
     // 操作徽标与本步指向的字符索引，让文字解释能对应到具体格子。
-    const operationWidth = Math.max(86, currentStep.operation.length * 12 + 24);
     const titleMaxChars = Math.max(8, Math.floor((width - operationWidth - 40) / 7));
     const sourceTitle = `源字符串 s = "${s}"`;
     const displayTitle = sourceTitle.length > titleMaxChars
@@ -164,11 +162,12 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       : sourceTitle;
     const focusIndex = currentStep.currentIndex;
 
-    // 给右侧徽标预留固定区域，源字符串过长时省略，避免标题与徽标叠字。
+    // 标题与操作徽标分行居中，避免标题被浮层遮挡。
     g.append('text')
-      .attr('x', 12)
-      .attr('y', adjustedTitleY)
-      .attr('text-anchor', 'start')
+      .attr('class', 'canvas-source-title')
+      .attr('x', isCompactCanvas ? width / 2 : width - 12)
+      .attr('y', compactTitleY)
+      .attr('text-anchor', isCompactCanvas ? 'middle' : 'end')
       .attr('fill', '#e0e0e0')
       .attr('font-size', '12px')
       .attr('font-weight', '600')
@@ -180,8 +179,10 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       : startX + focusIndex * charWidth + (charWidth - 4) / 2;
     g.append('rect')
       .attr('class', 'operation-badge')
-      .attr('x', width - operationWidth - 12)
-      .attr('y', adjustedTitleY - 16)
+      .attr('data-operation', currentStep.type)
+      .attr('data-operation-anchor', 'true')
+      .attr('x', operationX)
+      .attr('y', operationY)
       .attr('width', operationWidth)
       .attr('height', 22)
       .attr('rx', 11)
@@ -189,75 +190,15 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       .attr('stroke', '#34d399');
     g.append('text')
       .attr('class', 'operation-badge-text')
-      .attr('x', width - operationWidth / 2 - 12)
-      .attr('y', adjustedTitleY - 1)
+      .attr('x', operationX + operationWidth / 2)
+      .attr('y', operationY + 15)
       .attr('text-anchor', 'middle')
       .attr('fill', '#ecfdf5')
       .attr('font-size', '10px')
       .attr('font-weight', '700')
       .text(currentStep.operation);
 
-    const showFlow = ['expand', 'skip', 'compare', 'found', 'shrink'].includes(currentStep.type);
-    if (showFlow && focusIndex !== undefined && focusIndex >= 0 && focusIndex < s.length) {
-      const isRemoval = currentStep.type === 'shrink';
-      const flowStart = currentStep.type === 'compare' || currentStep.type === 'found'
-        ? startX + left * charWidth
-        : focusX + (isRemoval ? -8 : 8);
-      const flowEnd = currentStep.type === 'compare' || currentStep.type === 'found'
-        ? startX + right * charWidth - 4
-        : focusX + (isRemoval ? -24 : 24);
-      const flowColor = isRemoval ? '#fb7185' : '#34d399';
-      const flowCount = currentStep.currentChar
-        ? windowByChar.get(currentStep.currentChar) || 0
-        : 0;
-      const needCount = currentStep.currentChar
-        ? currentStep.need.get(currentStep.currentChar) || 0
-        : 0;
-      const flowText = isRemoval
-        ? `${currentStep.currentChar}：窗口 ${flowCount + 1} → ${flowCount} / 需要 ${needCount}；valid=${currentStep.valid}`
-        : currentStep.type === 'skip'
-          ? `${currentStep.currentChar}：不在 need，跳过计数`
-          : currentStep.type === 'compare' || currentStep.type === 'found'
-            ? `候选 [${left}, ${right})：${currentStep.result ?? ''} · 长度 ${right - left}；最优 ${currentStep.minLen === Infinity ? '尚无' : currentStep.minLen}`
-            : `${currentStep.currentChar}：${Math.max(0, flowCount - 1)} → ${flowCount} / 需要 ${needCount}；valid=${currentStep.valid}`;
-      const flowWidth = Math.min(width - 24, Math.max(112, flowText.length * 6 + 20));
-      const flowX = width - flowWidth - 12;
-      const flowY = flowTrackY + infoShiftY;
-
-      g.append('rect')
-        .attr('class', 'data-flow-label')
-        .attr('x', flowX)
-        .attr('y', flowY - 14)
-        .attr('width', flowWidth)
-        .attr('height', 20)
-        .attr('rx', 8)
-        .attr('fill', '#111827')
-        .attr('stroke', flowColor);
-      g.append('text')
-        .attr('class', 'data-flow-text')
-        .attr('x', flowX + flowWidth / 2)
-        .attr('y', flowY)
-        .attr('text-anchor', 'middle')
-        .attr('fill', flowColor)
-        .attr('font-size', '9px')
-        .attr('font-weight', '700')
-        .text(flowText);
-      g.append('path')
-        .attr('class', 'data-flow-arrow')
-        .attr('d', `M${flowStart},${flowY - 10} Q${(flowStart + flowEnd) / 2},${flowY - 22} ${flowEnd},${flowY - 10}`)
-        .attr('fill', 'none')
-        .attr('stroke', flowColor)
-        .attr('stroke-width', 1.5)
-        .attr('marker-end', `url(#${isRemoval ? 'flow-out-head' : 'flow-in-head'})`);
-    }
-
     if (focusIndex !== undefined && focusIndex >= 0 && focusIndex < s.length && currentStep.type !== 'compare') {
-      g.append('path')
-        .attr('class', 'focus-arrow')
-        .attr('d', `M${focusX},${adjustedStringY - 22 + infoShiftY} L${focusX},${adjustedStringY - 7 + infoShiftY}`)
-        .attr('stroke', '#fbbf24')
-        .attr('stroke-width', 2)
-        .attr('marker-end', 'url(#focus-arrow-head)');
       const sharesLeftPointer = focusIndex === currentStep.left;
       g.append('text')
         .attr('class', 'focus-index-label')
@@ -267,7 +208,7 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
         .attr('fill', '#fbbf24')
         .attr('font-size', '10px')
         .attr('font-weight', '700')
-        .text(`${currentStep.type === 'shrink' ? '移出' : currentStep.type === 'found' ? '记录候选' : currentStep.operation.includes('跳过') ? '判断' : '读取'} [${focusIndex}]`);
+        .text(`${currentStep.type === 'shrink' ? '移出' : currentStep.type === 'found' ? '记录候选' : currentStep.type === 'skip' ? '跳过' : currentStep.type === 'expand' ? '加入' : '读取'} [${focusIndex}]`);
     }
 
     // 绘制窗口背景
@@ -288,31 +229,33 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
     if (minStart >= 0 && minLen !== Infinity) {
       const bestStartX = startX + minStart * charWidth - 2;
       const bestEndX = startX + (minStart + minLen) * charWidth - 2;
-      g.append('path')
-        .attr('class', 'best-window-range')
-        .attr('d', `M${bestStartX},${adjustedStringY - 8} v-6 H${bestEndX} v6`)
-        .attr('fill', 'none')
-        .attr('stroke', '#10b981')
-        .attr('stroke-width', 2);
-      g.append('text')
-        .attr('class', 'best-window-label')
-        .attr('x', (bestStartX + bestEndX) / 2)
-        .attr('y', adjustedStringY - 18)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#6ee7b7')
-        .attr('font-size', '9px')
-        .attr('font-weight', '700')
-        .text(`历史最优 [${minStart}, ${minStart + minLen}) · ${s.substring(minStart, minStart + minLen)}`);
+      const bestRangeLabel = `历史最优 [${minStart}, ${minStart + minLen}) · ${s.substring(minStart, minStart + minLen)}`;
+      const bestRangeLabelWidth = bestRangeLabel.length * 5.4;
+      if (bestRangeLabelWidth <= Math.min(width * 0.72, minLen * charWidth + 32)) {
+        g.append('text')
+          .attr('class', 'best-window-range-label')
+          .attr('x', (bestStartX + bestEndX) / 2)
+          .attr('y', adjustedStringY - 18)
+          .attr('text-anchor', 'middle')
+          .attr('fill', '#6ee7b7')
+          .attr('font-size', '9px')
+          .attr('font-weight', '700')
+          .text(bestRangeLabel);
+      }
     }
 
     const bestWindowLabel = minStart >= 0 && minLen !== Infinity
       ? `历史最优 [${minStart}, ${minStart + minLen}) · ${s.substring(minStart, minStart + minLen)}`
       : '历史最优：尚无';
     const currentWindowLabel = `当前窗口 [${left}, ${right}) · ${right > left ? s.substring(left, right) : '空'}`;
-    const currentWindowLabelY = adjustedStringY + charHeight + 27;
+    const currentWindowLabelY = adjustedStringY + charHeight + 36;
+    const labelHalfWidth = Math.max(currentWindowLabel.length, bestWindowLabel.length) * 5.8;
+    const labelMinX = labelHalfWidth + 4;
+    const labelMaxX = Math.max(labelMinX, width - labelHalfWidth - 4);
+    const labelsX = Math.max(labelMinX, Math.min(labelMaxX, focusX));
     g.append('text')
       .attr('class', 'current-window-label')
-      .attr('x', width / 2)
+      .attr('x', labelsX)
       .attr('y', currentWindowLabelY)
       .attr('text-anchor', 'middle')
       .attr('fill', '#fcd34d')
@@ -321,8 +264,8 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       .text(currentWindowLabel);
     g.append('text')
       .attr('class', 'best-window-label')
-      .attr('x', width / 2)
-      .attr('y', currentWindowLabelY + 13)
+      .attr('x', labelsX)
+      .attr('y', currentWindowLabelY + 16)
       .attr('text-anchor', 'middle')
       .attr('fill', '#6ee7b7')
       .attr('font-size', '9px')
@@ -335,6 +278,7 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       .enter()
       .append('g')
       .attr('class', 'char-group')
+      .attr('data-character-index', (_, i) => i)
       .attr('transform', (_, i) => `translate(${startX + i * charWidth}, ${adjustedStringY})`);
 
     charGroup.append('rect')
@@ -362,7 +306,7 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
         if (minStart >= 0 && minLen !== Infinity && i >= minStart && i < minStart + minLen) return '#111827';
         return '#e0e0e0';
       })
-      .attr('font-size', '14px')
+      .attr('font-size', `${charFontSize}px`)
       .attr('font-weight', '700')
       .text(d => d);
 
@@ -372,13 +316,14 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       .attr('y', charHeight + 12)
       .attr('text-anchor', 'middle')
       .attr('fill', '#6b7280')
-      .attr('font-size', '9px')
+      .attr('font-size', `${indexFontSize}px`)
       .text((_, i) => i.toString());
 
-    // 绘制左指针（位于字符行上方独立区域）
+    // L 和 R 卡片固定贴着半开区间的起止边界，不再用三角装饰模拟方向箭头。
     g.append('g')
       .attr('class', 'pointer-left')
-      .attr('transform', `translate(${startX + left * charWidth + (charWidth - 4) / 2}, ${adjustedLeftPointerTopY})`)
+      .attr('data-pointer-index', left)
+      .attr('transform', `translate(${Math.max(12, Math.min(width - 12, leftPointerX(left)))}, ${Math.max(34, adjustedLeftPointerTopY)})`)
       .call(g => {
         g.append('rect')
           .attr('x', -12)
@@ -394,20 +339,16 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
           .attr('font-size', '10px')
           .attr('font-weight', '700')
           .text('L');
-        g.append('path')
-          .attr('d', 'M0,6 L-5,14 L5,14 Z')
-          .attr('fill', '#f59e0b');
       });
 
     // R 标记半开窗口的排他边界，即下一个不包含的字符位置。
     {
       g.append('g')
         .attr('class', 'pointer-right')
-        .attr('transform', `translate(${startX + right * charWidth - 2}, ${adjustedRightPointerBottomY})`)
+        .attr('transform', `translate(${Math.max(12, Math.min(width - 12, rightPointerX(right)) - 2)}, ${Math.min(height - 28, adjustedRightPointerBottomY)})`)
+        .attr('data-pointer-index', right)
+        .attr('data-boundary-x', rightPointerX(right))
         .call(g => {
-          g.append('path')
-            .attr('d', 'M0,-6 L-5,-14 L5,-14 Z')
-            .attr('fill', '#10b981');
           g.append('rect')
             .attr('x', -12)
             .attr('y', -6)
@@ -511,12 +452,11 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
     // 绘制字符频次对比
     const needMap = currentStep.need;
     const windowMap = currentStep.window;
-    const chars = Array.from(needMap.keys()).sort();
-    const freqWidth = Math.min(60, (width - 80) / chars.length);
-    const freqStartX = (width - chars.length * freqWidth) / 2;
-
     chars.forEach((char, i) => {
-      const x = freqStartX + i * freqWidth;
+      const row = Math.floor(i / frequencyColumns);
+      const column = i % frequencyColumns;
+      const x = freqStartX + column * freqWidth;
+      const rowY = freqY + row * frequencyRowPitch;
       const needCount = needMap.get(char) || 0;
       const windowCount = windowMap.get(char) || 0;
       const isMatched = windowCount >= needCount;
@@ -524,7 +464,7 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       // 字符标签
       g.append('text')
         .attr('x', x + freqWidth / 2)
-        .attr('y', adjustedFreqY + infoShiftY)
+        .attr('y', rowY + infoShiftY)
         .attr('text-anchor', 'middle')
         .attr('fill', '#fbbf24')
         .attr('font-size', '13px')
@@ -534,16 +474,16 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       // 需要的数量
       g.append('rect')
         .attr('x', x + 5)
-        .attr('y', adjustedFreqY + 6 + infoShiftY)
+        .attr('y', rowY + 6 * frequencyScale + infoShiftY)
         .attr('width', freqWidth - 10)
-        .attr('height', 16)
+        .attr('height', 16 * frequencyScale)
         .attr('rx', 3)
         .attr('fill', '#374151')
         .attr('stroke', '#4b5563');
 
       g.append('text')
         .attr('x', x + freqWidth / 2)
-        .attr('y', adjustedFreqY + 17 + infoShiftY)
+        .attr('y', rowY + 17 * frequencyScale + infoShiftY)
         .attr('text-anchor', 'middle')
         .attr('fill', '#9ca3af')
         .attr('font-size', '9px')
@@ -552,16 +492,16 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       // 窗口中的数量
       g.append('rect')
         .attr('x', x + 5)
-        .attr('y', adjustedFreqY + 26 + infoShiftY)
+        .attr('y', rowY + 26 * frequencyScale + infoShiftY)
         .attr('width', freqWidth - 10)
-        .attr('height', 16)
+        .attr('height', 16 * frequencyScale)
         .attr('rx', 3)
         .attr('fill', isMatched ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)')
         .attr('stroke', isMatched ? '#10b981' : '#f59e0b');
 
       g.append('text')
         .attr('x', x + freqWidth / 2)
-        .attr('y', adjustedFreqY + 37 + infoShiftY)
+        .attr('y', rowY + 37 * frequencyScale + infoShiftY)
         .attr('text-anchor', 'middle')
         .attr('fill', isMatched ? '#10b981' : '#f59e0b')
         .attr('font-size', '9px')
@@ -571,7 +511,7 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       // 匹配标记
       g.append('text')
         .attr('x', x + freqWidth / 2)
-        .attr('y', adjustedFreqY + 52 + infoShiftY)
+        .attr('y', rowY + 52 * frequencyScale + infoShiftY)
         .attr('text-anchor', 'middle')
         .attr('fill', isMatched ? '#10b981' : '#fbbf24')
         .attr('font-size', '9px')
@@ -587,7 +527,21 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
         g.attr('transform', event.transform.toString());
       });
 
-    svg.call(zoom);
+    svg.call(zoom).on('wheel.zoom', null)
+      .on('wheel.canvas-pan', (event) => {
+        if (!hasWideCanvas) return;
+        event.preventDefault();
+        const delta = event.shiftKey || Math.abs(event.deltaX) < Math.abs(event.deltaY)
+          ? event.deltaX + event.deltaY
+          : event.deltaX;
+        const container = containerRef.current;
+        if (container) container.scrollLeft += delta;
+      });
+    svg.attr('viewBox', `0 0 ${width} ${height}`)
+      .attr('width', width)
+      .attr('height', '100%')
+      .attr('preserveAspectRatio', 'none')
+      .style('width', hasWideCanvas ? `${width}px` : '100%');
 
   }, [s, t, currentStep, dimensions, transform]);
 
@@ -599,8 +553,9 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription }) =
       </section>
       <svg
         ref={svgRef}
-        width={Math.max(dimensions.width, s.length * 26 + 24)}
-        height={Math.max(dimensions.height, 430)}
+        width={Math.max(dimensions.width, s.length * 24 + 64, (currentStep?.need.size ?? 0) * 72 + 64)}
+        height="100%"
+        viewBox={`0 0 ${Math.max(dimensions.width, s.length * 24 + 64, (currentStep?.need.size ?? 0) * 72 + 64)} ${dimensions.height}`}
         className="algorithm-canvas"
       />
       <div className="canvas-hint">

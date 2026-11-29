@@ -80,12 +80,13 @@
 }
 
 .code-line.highlighted::before {
-  content: '→';
+  content: '';
   position: absolute;
-  left: 4px;
-  color: #f59e0b;
-  font-weight: bold;
-  animation: pulse 1s ease-in-out infinite;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #f59e0b;
 }
 
 @keyframes pulse {

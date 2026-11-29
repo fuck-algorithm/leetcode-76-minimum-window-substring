@@ -170,7 +170,7 @@
 /* 主内容区域 - 两栏布局（Canvas | CodePanel） */
 .main-content {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 24vw);
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 400px);
   gap: 0.4rem;
   flex: 1;
   min-height: 0;
@@ -216,54 +216,52 @@
 
 @media (max-width: 900px) {
   .app {
-    height: auto;
-    min-height: 100vh;
-    max-height: none;
-    overflow: visible;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    overflow: hidden;
   }
 
   .main {
-    flex: 1 0 auto;
-    overflow: visible;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .container {
-    overflow: visible;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .main-content {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 640px 220px;
-    min-height: auto;
-    overflow: visible;
+    grid-template-rows: minmax(180px, 1fr) clamp(120px, 22vh, 180px);
+    min-height: 0;
+    overflow: hidden;
   }
 
   .left-panel {
-    height: 640px;
-    min-height: 640px;
-    overflow: visible;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .canvas-container {
-    flex: 0 0 640px;
-    height: 640px;
-    min-height: 640px;
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
   }
 
   .right-panel {
-    height: 220px;
-    min-height: 220px;
+    height: auto;
+    min-height: 0;
     max-height: none;
     overflow: hidden;
   }
 }
 
 @media (max-width: 768px) {
-  .input-group {
-    grid-template-columns: 1fr;
-  }
-
   .title {
     font-size: 1.2rem;
   }
@@ -274,11 +272,42 @@
 
   .input-group {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    margin-bottom: 0;
   }
 
   .input-row {
-    flex-basis: calc(50% - 0.25rem);
+    flex-basis: 0;
+    min-width: 0;
+  }
+
+  .input-row label {
+    font-size: 10px;
+  }
+
+  .input-row input {
+    padding: 0.2rem;
+    font-size: 10px;
+  }
+
+  .apply-btn {
+    padding: 0.2rem 0.4rem;
+    font-size: 10px;
+  }
+
+  .input-panel {
+    padding: 0.2rem 0.4rem;
+  }
+
+  .preset-buttons {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .preset-buttons::-webkit-scrollbar {
+    display: none;
   }
 
   .preset-buttons {
