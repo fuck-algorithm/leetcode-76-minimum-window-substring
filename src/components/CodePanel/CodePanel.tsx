@@ -7,6 +7,7 @@ import 'prismjs/components/prism-go';
 import { algorithmCodes, CodeLanguage, languageOptions } from '../../data/algorithmCode';
 import { getCodeLanguage, setCodeLanguage } from '../../utils/storage';
 import { AlgorithmStep } from '../../algorithm/minWindowSteps';
+import { selectStepVariables } from '../../algorithm/stepVariables';
 import './CodePanel.css';
 
 interface CodePanelProps {
@@ -16,11 +17,15 @@ interface CodePanelProps {
 const STEP_LABELS: Record<string, string> = {
   init: '初始化需求',
   read: '读取右端字符',
-  skip: '跳过非目标字符',
+  advance: '移动右指针',
+  skip: '判定非目标字符',
   expand: '更新窗口频次',
+  match: '更新需求达标数',
   compare: '比较候选窗口',
   found: '记录最短答案',
-  shrink: '收缩窗口',
+  'move-left': '移动左指针',
+  shrink: '减少窗口频次',
+  invalidate: '覆盖条件失效',
   complete: '完成',
 };
 
@@ -70,6 +75,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ currentStep }) => {
   }, [activeLine, language]);
 
   const vars = currentStep?.variables;
+  const watchedVariables = currentStep ? selectStepVariables(currentStep) : [];
 
   return (
     <div className="code-panel">
@@ -94,18 +100,12 @@ const CodePanel: React.FC<CodePanelProps> = ({ currentStep }) => {
             变量状态{stepType ? ` · ${STEP_LABELS[stepType] ?? stepType}` : ''}
           </div>
           <div className="variables-grid">
-            <div className="var-chip"><span className="var-key">left</span><span className="var-val">{vars.left}</span></div>
-            <div className="var-chip"><span className="var-key">right</span><span className="var-val">{vars.right}</span></div>
-            <div className="var-chip"><span className="var-key">valid</span><span className="var-val">{vars.valid}</span></div>
-            <div className="var-chip"><span className="var-key">start</span><span className="var-val">{vars.start}</span></div>
-            <div className="var-chip"><span className="var-key">minLen</span><span className="var-val">{String(vars.minLen)}</span></div>
-            {vars.currentChar && (
-              <div className="var-chip"><span className="var-key">当前字符</span><span className="var-val">{vars.currentChar}</span></div>
-            )}
-          </div>
-          <div className="var-map-row">
-            <div className="var-map"><span className="var-key">window</span><code>{vars.windowStr}</code></div>
-            <div className="var-map"><span className="var-key">need</span><code>{vars.needStr}</code></div>
+            {watchedVariables.map(({ name, value }) => (
+              <div className="var-chip" key={name}>
+                <span className="var-key">{name}</span>
+                <span className="var-val">{value}</span>
+              </div>
+            ))}
           </div>
         </div>
       )}

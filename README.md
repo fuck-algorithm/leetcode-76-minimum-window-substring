@@ -1,14 +1,7 @@
-# 76. 最小覆盖子串 - 算法可视化
+[简体中文](README.zh-CN.md) | **English**
 
-LeetCode 第 76 题「最小覆盖子串」的滑动窗口算法可视化演示。
+# LeetCode 76. Minimum Window Substring
 
-## 在线演示
+An interactive visualization of the sliding-window solution to LeetCode 76.
 
-[https://fuck-algorithm.github.io/leetcode-76-minimum-window-substring/](https://fuck-algorithm.github.io/leetcode-76-minimum-window-substring/)
-
-## 本地运行
-
-```bash
-npm install
-npm run dev
-```
+[Problem](https://leetcode.com/problems/minimum-window-substring/) · [Live demo](https://fuck-algorithm.github.io/leetcode-76-minimum-window-substring/)
