@@ -125,7 +125,7 @@ describe('generateMinWindowSteps', () => {
     const steps = generateMinWindowSteps('a', 'aa');
     const last = steps[steps.length - 1];
     expect(last.result).toBe('');
-    expect(last.operation).toBe('没有覆盖子串');
+    expect(last.operation).toBe('没有符合条件的子串');
   });
 
   it('输入为空时返回空步骤列表', () => {

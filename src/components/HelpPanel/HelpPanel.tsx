@@ -96,15 +96,15 @@ const HelpPanel: React.FC<HelpPanelProps> = ({ onClose }) => {
               </div>
               <div className="help-control-item">
                 <span className="help-icon">L</span>
-                <span><strong>L 窗口起点（含）</strong>：药丸后面直接写着 <code>✓ 可移</code> / <code>✕ 移走即失效</code>，说明移走 s[L] 会不会丢掉覆盖。</span>
+                <span><strong>左边界（代码里叫 L）</strong>：当前子串从这里开始，药丸会提示移走最左字符后还能否满足目标。</span>
               </div>
               <div className="help-control-item">
                 <span className="help-icon">R</span>
-                <span><strong>R 下一个待读（不含）</strong>：窗口是左闭右开 [L, R)，长度 = R − L。</span>
+                <span><strong>右边界（代码里叫 R）</strong>：指向下一个要检查的位置；当前子串包含左边界处的字符，但不包含 R 位置的字符，所以长度 = R − L。</span>
               </div>
               <div className="help-control-item">
                 <span className="help-icon">⤒</span>
-                <span><strong>上方双层括号</strong>：内层是当前候选窗口，外层是历史最优；两者同时出现时可以直接看出谁更短。</span>
+                <span><strong>上方括号</strong>：标出正在比较的子串；青绿色下划线表示之前找到的最短答案。</span>
               </div>
               <div className="help-control-item">
                 <span className="help-icon">◫</span>

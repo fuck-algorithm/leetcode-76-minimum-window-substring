@@ -77,7 +77,7 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription, ste
         </button>
         <div className="canvas-legend" aria-label="图例">
           <span className="legend-item"><i className="swatch swatch-window" />窗口内</span>
-          <span className="legend-item"><i className="swatch swatch-best" />历史最优</span>
+          <span className="legend-item"><i className="swatch swatch-best" />之前最短答案</span>
           <span className="legend-item"><i className="swatch swatch-scanned" />已扫描</span>
           <span className="legend-item"><i className="swatch swatch-unread" />未读取</span>
         </div>

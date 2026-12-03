@@ -30,9 +30,9 @@ describe('buildViewModel', () => {
       const step = steps.find((item) => item.type === type)!;
       return buildViewModel('AXAB', 'AB', step).windowSummary;
     };
-    expect(summary('read')).toContain('当前子串');
+    expect(summary('read')).toContain('正在组成的子串');
     expect(summary('skip')).toContain('跳过后子串');
-    expect(summary('compare')).toContain('候选');
+    expect(summary('compare')).toContain('个字符');
     expect(summary('move-left')).toContain('移除');
     expect(summary('invalidate')).toContain('目标字符不够');
     expect(summary('complete')).toContain('最终答案');

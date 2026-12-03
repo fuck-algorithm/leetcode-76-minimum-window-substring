@@ -355,7 +355,7 @@ function compositePointerText(
  */
 function renderBuckets(layers: ReturnType<typeof ensureLayers>, model: ViewModel, layout: Layout, timing: Timing) {
   const title = layers.buckets.selectAll<SVGTextElement, string>('text.bucket-title')
-    .data([model.needSize && !layout.compact ? '需求桶 · 每个槽位对应 t 里的一个字符，槽位填满即达标' : '']);
+    .data([model.needSize && !layout.compact ? '目标字符清单 · 每一格代表要找到的一个字符，整行填满才算够' : '']);
   title.enter().append('text').attr('class', 'bucket-title');
   title
     .merge(title as never)
@@ -689,7 +689,7 @@ function renderFooter(layers: ReturnType<typeof ensureLayers>, model: ViewModel,
       : '✕ 没有任何子串能覆盖 t'
     : model.covered
       ? '✓ 已凑齐需求：现在检查左端能否安全移除'
-      : `✕ 还不能覆盖 · 还缺 ${model.deficits.length ? model.deficits.join('、') : '—'}`;
+      : `✕ 目标还没找齐 · ${model.deficits.length ? model.deficits.join('、') : '继续检查字符'}`;
 
   const chip = layers.labels.selectAll<SVGTextElement, string>('text.footer-chip')
     .data([status]);
