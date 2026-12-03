@@ -216,93 +216,126 @@ const golangCode = `func minWindow(s string, t string) string {
 
 // 步骤类型到"当前执行行"（单行）的映射 —— Debug 高亮这一行
 // 行号已逐一对照源码字符串逐行核对（语义核心行），与源码实际内容一致。
+// active 行 = 该步骤真正的语义核心行（已按源码逐行核对）
 const jsStepToActiveLine: Record<string, number> = {
-  init: 2,
-  read: 16,
-  skip: 20,
-  expand: 21,
-  compare: 50,
-  found: 51,
-  shrink: 63,
-  complete: 68,
+  init: 7,          // need.set(c, ...)
+  read: 16,         // const c = s[right]
+  advance: 17,      // right++
+  skip: 20,          // if (need.has(c))
+  expand: 21,        // window.set(c, ...)
+  match: 23,         // valid++
+  compare: 30,        // if (right - left < minLen)
+  found: 31,          // start = left
+  'move-left': 37,   // left++
+  shrink: 43,         // window.set(d, ...)
+  invalidate: 41,    // valid--
+  complete: 48,      // return s.substring(...)
 };
 
 const pyStepToActiveLine: Record<string, number> = {
-  init: 4,
-  read: 17,
-  skip: 21,
-  expand: 22,
-  compare: 99,
-  found: 100,
-  shrink: 110,
-  complete: 42,
+  init: 9,        // need[c] += 1
+  read: 17,         // c = s[right]
+  advance: 18,      // right += 1
+  skip: 21,         // if c in need
+  expand: 22,       // window[c] += 1
+  match: 24,        // valid += 1
+  compare: 29,      // if right - left < min_len
+  found: 30,        // start = left
+  'move-left': 35,  // left += 1
+  shrink: 40,       // window[d] -= 1
+  invalidate: 39,   // valid -= 1
+  complete: 42,   // return s[start:start + min_len]
 };
 
 const javaStepToActiveLine: Record<string, number> = {
-  init: 2,
-  read: 16,
-  skip: 20,
-  expand: 21,
-  compare: 143,
-  found: 144,
-  shrink: 156,
-  complete: 48,
+  init: 7,        // need.put(c, ...)
+  read: 16,         // char c = s.charAt(right)
+  advance: 17,      // right++
+  skip: 20,          // if (need.containsKey(c))
+  expand: 21,        // window.put(c, ...)
+  match: 23,         // valid++
+  compare: 30,        // if (right - left < minLen)
+  found: 31,          // start = left
+  'move-left': 37,  // left++
+  shrink: 43,       // window.put(d, ...)
+  invalidate: 41,  // valid--
+  complete: 48,   // return s.substring(...)
 };
 
 const goStepToActiveLine: Record<string, number> = {
-  init: 2,
-  read: 16,
-  skip: 20,
-  expand: 21,
-  compare: 193,
-  found: 194,
-  shrink: 206,
-  complete: 51,
+  init: 7,        // need[t[i]]++
+  read: 16,         // c := s[right]
+  advance: 17,      // right++
+  skip: 20,         // if _, ok := need[c]; ok
+  expand: 21,       // window[c]++
+  match: 23,        // valid++
+  compare: 30,      // if right-left < minLen
+  found: 31,        // start = left
+  'move-left': 37, // left++
+  shrink: 43,       // window[d]--
+  invalidate: 41,  // valid--
+  complete: 51,   // return s[start : start+minLen]
 };
 
 // 步骤类型到"相关代码行区间"的映射 —— 淡色提示整段（保留原多行映射）
 const jsStepToRelatedLines: Record<string, number[]> = {
-  init: [2, 3, 4, 5, 6, 7, 9, 10, 11, 12],
-  read: [14, 15, 16, 17],
-  skip: [14, 15, 16, 17, 18, 19, 20],
-  expand: [20, 21, 22, 23, 24, 25, 26],
-  compare: [48, 49, 50],
+  init: [2, 3, 5, 6, 7, 8, 10, 11, 12],
+  read: [14, 16, 17],
+  advance: [16, 17],
+  skip: [20, 40],
+  expand: [40, 41],
+  match: [42, 43],
+  compare: [48, 50, 51, 52],
   found: [50, 51, 52],
-  shrink: [55, 56, 57, 59, 60, 61, 62, 63, 64],
-  complete: [68],
+  'move-left': [55, 56, 57],
+  shrink: [59, 60, 61, 63],
+  invalidate: [60, 61, 63],
+  complete: [46, 48],
 };
 
 const pyStepToRelatedLines: Record<string, number[]> = {
-  init: [74, 75, 77, 78, 79, 81, 82, 83],
-  read: [15, 16, 17, 18],
-  skip: [15, 16, 17, 18, 19, 20, 21],
-  expand: [21, 22, 23, 24, 25, 26],
-  compare: [97, 98, 99],
-  found: [99, 100, 101],
-  shrink: [103, 104, 105, 107, 108, 109, 110],
-  complete: [112],
+  init: [4, 5, 8, 9, 11, 12, 13],
+  read: [15, 17, 18],
+  advance: [17, 18],
+  skip: [21, 22, 23, 24],
+  expand: [21, 22, 23],
+  match: [23, 24],
+  compare: [27, 29, 30, 31],
+  found: [29, 30, 31],
+  'move-left': [34, 35],
+  shrink: [37, 38, 39, 40],
+  invalidate: [38, 39, 40],
+  complete: [42],
 };
 
 const javaStepToRelatedLines: Record<string, number[]> = {
-  init: [115, 116, 118, 119, 120, 123, 124, 125],
-  read: [14, 15, 16, 17],
-  skip: [14, 15, 16, 17, 18, 19, 20],
-  expand: [20, 21, 22, 23, 24, 25, 26],
-  compare: [141, 142, 143],
-  found: [143, 144, 145],
-  shrink: [148, 149, 150, 152, 153, 154, 155, 156],
-  complete: [161],
+  init: [2, 3, 6, 7, 10, 11, 12],
+  read: [14, 16, 17],
+  advance: [16, 17],
+  skip: [20, 40],
+  expand: [40, 41],
+  match: [42, 43],
+  compare: [28, 30, 31, 32],
+  found: [30, 31, 32],
+  'move-left': [36, 37],
+  shrink: [39, 40, 41, 43],
+  invalidate: [40, 41, 43],
+  complete: [46, 48],
 };
 
 const goStepToRelatedLines: Record<string, number[]> = {
-  init: [165, 166, 168, 169, 170, 173, 174, 175],
-  read: [14, 15, 16, 17],
-  skip: [14, 15, 16, 17, 18, 19, 20],
-  expand: [20, 21, 22, 23, 24, 25],
-  compare: [191, 192, 193],
-  found: [193, 194, 195],
-  shrink: [198, 199, 200, 202, 203, 204, 205, 206],
-  complete: [211, 212, 214],
+  init: [2, 3, 6, 7, 10, 11, 12],
+  read: [14, 16, 17],
+  advance: [16, 17],
+  skip: [20, 28],
+  expand: [20, 21, 22, 23],
+  match: [23, 24, 25, 26],
+  compare: [28, 30, 31, 32],
+  found: [30, 31, 32],
+  'move-left': [39, 40],
+  shrink: [42, 43, 44, 46],
+  invalidate: [43, 44, 46],
+  complete: [48, 49, 51],
 };
 
 const parseCodeLines = (code: string): CodeLine[] => {

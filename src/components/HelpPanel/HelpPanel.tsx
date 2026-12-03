@@ -84,6 +84,36 @@ const HelpPanel: React.FC<HelpPanelProps> = ({ onClose }) => {
           </section>
 
           <section className="help-section">
+            <h3>🖼 画布怎么读</h3>
+            <div className="help-controls">
+              <div className="help-control-item">
+                <span className="help-icon">▭</span>
+                <span><strong>需求桶</strong>：t 里的每种字符一行，槽位个数就是需求量；窗口收到的副本逐个点亮槽位，全亮即“这类字符达标”。</span>
+              </div>
+              <div className="help-control-item">
+                <span className="help-icon">▣</span>
+                <span><strong>valid 计量点</strong>：几个点就是几种字符达标（不是字符总数），右侧写 <code>valid x / n</code>，与代码里的 valid 同步。</span>
+              </div>
+              <div className="help-control-item">
+                <span className="help-icon">L</span>
+                <span><strong>L 窗口起点（含）</strong>：药丸后面直接写着 <code>✓ 可移</code> / <code>✕ 移走即失效</code>，说明移走 s[L] 会不会丢掉覆盖。</span>
+              </div>
+              <div className="help-control-item">
+                <span className="help-icon">R</span>
+                <span><strong>R 下一个待读（不含）</strong>：窗口是左闭右开 [L, R)，长度 = R − L。</span>
+              </div>
+              <div className="help-control-item">
+                <span className="help-icon">⤒</span>
+                <span><strong>上方双层括号</strong>：内层是当前候选窗口，外层是历史最优；两者同时出现时可以直接看出谁更短。</span>
+              </div>
+              <div className="help-control-item">
+                <span className="help-icon">◫</span>
+                <span><strong>答案对照</strong>：候选卡会标“更短 ✓ / 不更短 ✕”，被记录的最短结果进到最优卡。</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="help-section">
             <h3>🎨 颜色说明</h3>
             <div className="help-colors">
               <div className="help-color-item">
@@ -91,16 +121,16 @@ const HelpPanel: React.FC<HelpPanelProps> = ({ onClose }) => {
                 <span><strong>橙色：</strong>当前窗口内的字符</span>
               </div>
               <div className="help-color-item">
-                <span className="help-color-box" style={{background: '#10b981'}}></span>
-                <span><strong>绿色：</strong>找到的最小覆盖子串</span>
+                <span className="help-color-box" style={{background: '#0f766e', border: '1px solid #2dd4bf'}}></span>
+                <span><strong>青绿：</strong>历史最优子串覆盖的字符</span>
               </div>
               <div className="help-color-item">
-                <span className="help-color-box" style={{background: '#f59e0b'}}></span>
-                <span><strong>L 标记：</strong>左指针位置（窗口起始）</span>
+                <span className="help-color-box" style={{background: '#334155'}}></span>
+                <span><strong>深灰：</strong>已扫描但已滑出窗口的字符（看得到扫描轨迹）</span>
               </div>
               <div className="help-color-item">
-                <span className="help-color-box" style={{background: '#10b981'}}></span>
-                <span><strong>R 标记：</strong>窗口右边界（不含该格）；窗口是 [L, R)，长度 = R − L</span>
+                <span className="help-color-box" style={{background: '#1e293b', border: '1px solid #334155'}}></span>
+                <span><strong>更深的灰：</strong>R 还没读到的字符</span>
               </div>
             </div>
           </section>

@@ -1,4 +1,15 @@
-export type StepType = 'init' | 'read' | 'skip' | 'expand' | 'compare' | 'found' | 'shrink' | 'complete';
+export type StepType = 'init' | 'read' | 'advance' | 'skip' | 'expand' | 'match' | 'compare' | 'found' | 'move-left' | 'shrink' | 'invalidate' | 'complete';
+
+/** 一步之内发生的字符频次变化，画布据此做“填入槽位 / 清空槽位”的动画。 */
+export interface FrequencyDelta {
+  char: string;
+  /** 变化前窗口里该字符的个数 */
+  before: number;
+  /** 变化后窗口里该字符的个数 */
+  after: number;
+  /** 该字符在 t 中的需求个数 */
+  required: number;
+}
 
 export interface AlgorithmStep {
   type: StepType;
@@ -26,11 +37,41 @@ export interface AlgorithmStep {
     windowStr: string;
     needStr: string;
   };
+  /** 本步改变的字符频次（加入窗口或移出窗口） */
+  delta?: FrequencyDelta;
+  /** skip 步一次越过的索引区间（闭区间），用于在字符行上留痕 */
+  skipped?: { from: number; to: number };
+  /** compare / found 步的候选窗口 */
+  candidate?: { start: number; length: number; text: string };
+  /** 本步发生前的历史最优答案，用于“5 → 4”式的对照 */
+  previousBest?: { start: number; length: number } | null;
+  /** found 步：本次确实刷新了答案 */
+  isNewBest?: boolean;
+}
+
+/** 把 Map 格式化为 {A:2, B:1}，只保留频次大于 0 的项。 */
+export function formatFrequencyMap(map: Map<string, number>): string {
+  const entries = Array.from(map.entries())
+    .filter(([, count]) => count > 0)
+    .map(([char, count]) => `${char}:${count}`);
+  return entries.length ? `{${entries.join(', ')}}` : '{}';
+}
+
+/** 列出当前仍缺的字符与缺口，例如 “A（差 1）、C（差 1）”。 */
+export function describeDeficits(need: Map<string, number>, window: Map<string, number>): string[] {
+  const deficits: string[] = [];
+  for (const [char, required] of need) {
+    const count = window.get(char) ?? 0;
+    if (count < required) deficits.push(`${char}（差 ${required - count}）`);
+  }
+  return deficits;
 }
 
 /**
  * 生成最小覆盖子串算法的教学步骤快照。
- * 读取、加入窗口、更新答案、移出左端字符分别成步，便于对照代码理解状态变化。
+ *
+ * 节奏约定：读取与计入/越过分开成步；窗口覆盖后依次是
+ * 「比较候选 → 记录答案（可能省略）→ 移出左端」，让指针、频次变化逐帧可见。
  */
 export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
   if (!s || !t) return [];
@@ -46,20 +87,9 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
   let start = -1;
   let minLen = Infinity;
 
-  const formatMap = (map: Map<string, number>) => {
-    const entries = Array.from(map.entries())
-      .filter(([, count]) => count > 0)
-      .map(([char, count]) => `${char}:${count}`);
-    return entries.length ? `{${entries.join(', ')}}` : '{}';
-  };
-
   const addStep = (
-    type: StepType,
-    operation: string,
-    narration: string,
-    currentChar?: string,
-    currentIndex?: number,
-    result?: string,
+    step: Pick<AlgorithmStep, 'type' | 'operation' | 'narration'> &
+      Partial<Pick<AlgorithmStep, 'currentChar' | 'currentIndex' | 'result' | 'delta' | 'skipped' | 'candidate' | 'previousBest' | 'isNewBest'>>,
   ) => {
     const variables = {
       left,
@@ -67,139 +97,199 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
       valid,
       start,
       minLen: minLen === Infinity ? '∞' : minLen,
-      currentChar,
-      windowStr: formatMap(window),
-      needStr: formatMap(need),
+      currentChar: step.currentChar,
+      windowStr: formatFrequencyMap(window),
+      needStr: formatFrequencyMap(need),
     };
     steps.push({
-      type,
-      left,
-      right,
+      ...step,
+      description: step.narration,
+      anchorIds: [step.type],
+      variables,
       window: new Map(window),
       need: new Map(need),
-      valid,
       minStart: start,
       minLen,
-      description: narration,
-      operation,
-      narration,
-      currentChar,
-      currentIndex,
-      result,
-      anchorIds: [type],
-      variables,
+      valid,
+      left,
+      right,
     });
   };
 
-  addStep(
-    'init',
-    '初始化需求',
-    `统计 need=${formatMap(need)}。valid 统计“频次已达到需求”的不同字符种类数，不是窗口字符总数；窗口统一按左闭右开 [left, right) 计算。`,
-  );
+  addStep({
+    type: 'init',
+    operation: '初始化需求',
+    narration: `把 t = "${t}" 拆成 ${need.size} 份需求：${[...need.entries()].map(([c, n]) => `${c} 要 ${n} 个`).join('、')}。窗口还是空的，valid = 0/${need.size}。`,
+  });
 
   while (right < s.length) {
     const char = s[right];
+
     const index = right;
-    const isNeeded = need.has(char);
-    addStep(
-      'read',
-      isNeeded ? '读取右端字符' : '检查当前字符',
-      `检查 s[${index}]="${char}"；此时窗口是 [${left}, ${right})，R 指向待判断位置 ${index}。`,
-      char,
-      index,
-    );
+    const isRelevant = need.has(char);
+    addStep({
+      type: 'read',
+      operation: '读取右端字符',
+      narration: `R 指向 s[${index}]="${char}"；先检查它是否属于 t 的需求，再决定计入还是越过。`,
+      currentChar: char,
+      currentIndex: index,
+    });
+
+    if (!isRelevant) {
+      addStep({
+        type: 'skip',
+        operation: '判定为非目标字符',
+        narration: `s[${index}]="${char}" 不在 need 中；它不会改变窗口频次或 valid，下一步让 R 越过它。`,
+        currentChar: char,
+        currentIndex: index,
+        skipped: { from: index, to: index },
+      });
+      right++;
+      addStep({
+        type: 'advance',
+        operation: 'R 越过非目标字符',
+        narration: `R 从 ${index} 移到 ${right}；s[${index}]="${char}" 留在已扫描区域，窗口计数不变。`,
+        currentChar: char,
+        currentIndex: index,
+      });
+      continue;
+    }
 
     right++;
-    if (isNeeded) {
-      const count = (window.get(char) || 0) + 1;
-      window.set(char, count);
-      if (count === need.get(char)) valid++;
-      const becameValid = count === need.get(char);
-      addStep(
-        'expand',
-        becameValid ? '加入并达标' : '加入窗口',
-        `把 s[${index}]="${char}" 计入 [${left}, ${right})，${char} 的频次变为 ${count}/${need.get(char)}；${becameValid ? '从不足跨到达标，valid 加 1。' : count > (need.get(char) || 0) ? '需求已满足，多出的副本是冗余；valid 按字符种类计数，因此不变。' : '尚未达到需求，valid 不变。'}`,
-        char,
-        index,
-      );
-    } else {
-      addStep(
-        'skip',
-        '跳过非目标字符',
-        `检查并越过 s[${index}]="${char}"：窗口边界从 ${index} 移到 ${right}，该字符不在 need 中，因此频次与 valid 不变。`,
-        char,
-        index,
-      );
+    addStep({
+      type: 'advance',
+      operation: 'R 前进一格',
+      narration: `s[${index}]="${char}" 属于 need；R 从 ${index} 移到 ${right}，接下来更新窗口频次。`,
+      currentChar: char,
+      currentIndex: index,
+    });
+
+    const required = need.get(char)!;
+    const before = window.get(char) || 0;
+    const after = before + 1;
+    const wasMatched = before >= required;
+    const nowMatched = after >= required;
+    window.set(char, after);
+    addStep({
+      type: 'expand',
+      operation: wasMatched ? '加入冗余副本' : '增加窗口频次',
+      narration: `把 s[${index}]="${char}" 计入窗口，${char} 的频次从 ${before} 变为 ${after}；valid 仍为 ${valid}/${need.size}。`,
+      currentChar: char,
+      currentIndex: index,
+      delta: { char, before, after, required },
+    });
+
+    if (!wasMatched && nowMatched) {
+      valid++;
+      addStep({
+        type: 'match',
+        operation: '该字符需求达标',
+        narration: `${char} 的窗口频次达到需求 ${required}，把这一类字符计入 valid；valid 现在是 ${valid}/${need.size}。`,
+        currentChar: char,
+        currentIndex: index,
+        delta: { char, before, after, required },
+      });
     }
 
     while (valid === need.size) {
       const candidateLength = right - left;
-      const hasAnswer = minLen !== Infinity;
-      const improvesAnswer = candidateLength < minLen;
-      const candidate = s.substring(left, right);
-      addStep(
-        'compare',
-        improvesAnswer ? '候选更短，准备更新' : '候选不优，保留原答案',
-        `当前窗口 [${left}, ${right}) 长度 ${candidateLength}，${hasAnswer ? `已知最短长度是 ${minLen}` : '还没有答案'}；${improvesAnswer ? `它更短，保存 "${candidate}"。` : '它没有更短，最优答案保持不变。'}`,
-        s[left],
-        left,
+      const candidateText = s.substring(left, right);
+      const previousBest = minLen === Infinity ? null : { start, length: minLen };
+      const improves = candidateLength < minLen;
+      const candidate = { start: left, length: candidateLength, text: candidateText };
+
+      addStep({
+        type: 'compare',
+        operation: improves ? '候选更短' : '候选不优',
+        narration: improves
+          ? `窗口 [${left}, ${right}) = "${candidateText}" 已覆盖 t，长度 ${candidateLength}${previousBest ? ` < 历史最优 ${previousBest.length}` : '，此前还没有答案'}，值得记录。`
+          : `窗口 [${left}, ${right}) = "${candidateText}" 已覆盖 t，但长度 ${candidateLength} 不小于历史最优 ${previousBest!.length}，跳过不记。`,
+        currentChar: s[left],
+        currentIndex: left,
         candidate,
-      );
-      if (improvesAnswer) {
+        // 统一给出“这一步之前”的最优答案，供画布做“旧 6 → 新 5”对照
+        previousBest,
+        isNewBest: improves,
+      });
+
+      if (improves) {
         start = left;
         minLen = candidateLength;
-        const best = s.substring(start, start + minLen);
-        addStep(
-          'found',
-          '记录新的最短答案',
-          `把答案起点设为 ${start}、长度设为 ${minLen}，当前最优子串是 "${best}"；然后尝试移走左端字符。`,
-          s[left],
-          left,
-          best,
-        );
+        addStep({
+          type: 'found',
+          operation: '记录最短答案',
+          narration: `记下答案：start = ${start}、minLen = ${minLen}，最优子串 "${candidateText}"。接着移走左端字符，看还能不能更短。`,
+          currentChar: s[left],
+          currentIndex: left,
+          candidate,
+          previousBest,
+          isNewBest: true,
+        });
       }
 
       const removed = s[left];
       const removedIndex = left;
-      addStep(
-        'shrink',
-        need.has(removed) ? '移出左端字符' : '越过无关字符',
-        `准备移出 s[${removedIndex}]="${removed}"；${need.has(removed) ? `当前频次为 ${window.get(removed) || 0}，需求 ${need.get(removed)}。` : '该字符不在 need 中，因此 valid 不会变化。'}`,
-        removed,
-        removedIndex,
-      );
-      if (need.has(removed)) {
-        const previousCount = window.get(removed) || 0;
-        if (previousCount === need.get(removed)) valid--;
-        window.set(removed, previousCount - 1);
-      }
+      const required = need.get(removed);
+      const before = window.get(removed) || 0;
+      const after = required === undefined ? before : before - 1;
+      const delta = required === undefined ? undefined : { char: removed, before, after, required };
       left++;
+      addStep({
+        type: 'move-left',
+        operation: 'L 前进一格',
+        narration: `决定尝试缩短窗口，L 从 ${removedIndex} 移到 ${left}；现在处理刚离开左边界的 s[${removedIndex}]="${removed}"。`,
+        currentChar: removed,
+        currentIndex: removedIndex,
+        delta,
+      });
 
-      if (need.has(removed)) {
-        const remaining = window.get(removed) || 0;
-        const stillValid = remaining >= (need.get(removed) || 0);
-        addStep(
-          'shrink',
-          stillValid ? '移出后仍覆盖' : '移出后失去覆盖',
-          `移出后 ${removed} 的频次是 ${remaining}/${need.get(removed)}，left 已到 ${left}；${stillValid ? `需求仍满足，valid 保持 ${valid}，可以继续收缩。` : `需求不再满足，valid 降为 ${valid}，窗口停止收缩。`}`,
-          removed,
-          removedIndex,
-        );
+      let brokeCoverage = false;
+      if (required !== undefined) {
+        window.set(removed, after);
+        brokeCoverage = before >= required && after < required;
+        addStep({
+          type: 'shrink',
+          operation: '减少窗口频次',
+          narration: `从窗口计数中减去 s[${removedIndex}]="${removed}"；${removed} 的频次从 ${before} 变为 ${after}，valid 暂为 ${valid}/${need.size}。`,
+          currentChar: removed,
+          currentIndex: removedIndex,
+          delta,
+        });
+      } else {
+        addStep({
+          type: 'shrink',
+          operation: '移出无关字符',
+          narration: `s[${removedIndex}]="${removed}" 不在 need 中；L 已前进，窗口频次与 valid 都不变。`,
+          currentChar: removed,
+          currentIndex: removedIndex,
+        });
+      }
+
+      if (brokeCoverage) {
+        valid--;
+        addStep({
+          type: 'invalidate',
+          operation: '覆盖条件失效',
+          narration: `移出后 ${removed} 只有 ${after}/${required} 个，低于需求；valid 降到 ${valid}/${need.size}，窗口不再覆盖 t。`,
+          currentChar: removed,
+          currentIndex: removedIndex,
+          delta,
+        });
       }
     }
+
+    // 即使本轮越过了非目标字符，也要在下一轮循环开头把它们作为 skip 记录。
   }
 
   const result = minLen === Infinity ? '' : s.substring(start, start + minLen);
-  addStep(
-    'complete',
-    result ? '返回最短答案' : '没有覆盖子串',
-    result
-      ? `扫描结束，返回历史最优区间 [${start}, ${start + minLen}) 的 "${result}"（长度 ${minLen}）；它覆盖 t 的全部需求。`
-      : `扫描结束仍未让 valid 达到 ${need.size}；s 中不存在覆盖 t 全部字符的子串。`,
-    undefined,
-    undefined,
+  addStep({
+    type: 'complete',
+    operation: result ? '返回最短答案' : '没有覆盖子串',
+    narration: result
+      ? `扫描结束：最短覆盖子串是 s[${start}..${start + minLen}) = "${result}"，长度 ${minLen}，R 与 L 各只走了一遍 s。`
+      : `扫描结束仍未让 valid 达到 ${need.size}；s 中不存在覆盖 t 全部字符的子串，返回空串。`,
     result,
-  );
+  });
 
   return steps;
 }

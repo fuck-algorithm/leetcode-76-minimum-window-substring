@@ -200,6 +200,7 @@ const App: React.FC = () => {
                 s={s}
                 t={t}
                 currentStep={currentStepData}
+                stepIndex={currentStep}
                 stepDescription={currentStepData?.narration ?? currentStepData?.description}
               />
             </div>
