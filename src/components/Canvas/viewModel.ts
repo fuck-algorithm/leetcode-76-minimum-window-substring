@@ -55,6 +55,8 @@ export interface ViewModel {
   s: string;
   t: string;
   step: AlgorithmStep;
+  /** 教学层的当前窗口“接下来做什么”摘要，而不是泛化状态统计。 */
+  windowSummary: string;
   left: number;
   right: number;
   cells: CellDatum[];
@@ -180,8 +182,9 @@ export function buildViewModel(s: string, t: string, step: AlgorithmStep): ViewM
   const covered = step.need.size > 0 && step.valid === step.need.size;
 
   let leftDecision: LeftDecision | null = null;
-  if (step.left < s.length && right > step.left && (step.type === 'compare' || step.type === 'found' || step.type === 'shrink')) {
-    const char = s[step.left];
+  const decisionIndex = step.type === 'move-left' ? step.currentIndex ?? step.left - 1 : step.left;
+  if (decisionIndex >= 0 && decisionIndex < s.length && right > step.left && (step.type === 'compare' || step.type === 'found' || step.type === 'move-left' || step.type === 'shrink')) {
+    const char = s[decisionIndex];
     const required = step.need.get(char);
     const count = step.window.get(char) ?? 0;
     if (required === undefined) {
@@ -193,10 +196,61 @@ export function buildViewModel(s: string, t: string, step: AlgorithmStep): ViewM
     }
   }
 
+  let windowSummary: string;
+  if (step.type === 'complete') {
+    windowSummary = step.result
+      ? `扫描结束，最短覆盖子串是“${step.result}”（${step.minLen} 格）。`
+      : `扫描结束仍未凑齐 t 的全部需求，因此没有覆盖子串。`;
+  } else if (step.type === 'init') {
+    windowSummary = `目标 t = “${t}”。先找齐每种字符的需求，valid 必须达到 ${step.need.size} 才能开始收缩。`;
+  } else if (step.type === 'read' || step.type === 'skip') {
+    const char = step.currentChar ?? '';
+    windowSummary = step.need.has(char)
+      ? `检查 s[${step.currentIndex}] = “${char}”：need 需要 ${step.need.get(char)} 个；窗口当前有 ${step.window.get(char) ?? 0} 个。`
+      : `检查 s[${step.currentIndex}] = “${char}”：t 不需要它，读过后直接越过，不计入窗口频次。`;
+  } else if (step.type === 'advance') {
+    windowSummary = `R 已移动到 ${right}（下一格待读）；窗口范围是 [${step.left}, ${right})。`;
+  } else if (step.type === 'expand' || step.type === 'match') {
+    const char = step.delta?.char ?? step.currentChar ?? '';
+    const count = step.window.get(char) ?? 0;
+    const required = step.need.get(char) ?? 0;
+    windowSummary = count >= required
+      ? `“${char}”已满足 ${count}/${required} 个需求；达标字符 ${step.valid}/${step.need.size}。现在判断整个窗口是否已覆盖 t。`
+      : `“${char}”还差 ${required - count} 个；已达标字符 ${step.valid}/${step.need.size}，继续移动 R 找缺少的字符。`;
+  } else if (step.type === 'compare') {
+    const bestText = step.previousBest ? `当前最短是“${s.slice(step.previousBest.start, step.previousBest.start + step.previousBest.length)}”（${step.previousBest.length} 格）` : '当前还没有答案';
+    windowSummary = `${step.isNewBest ? '窗口已覆盖 t' : '窗口仍覆盖 t'}，候选“${step.candidate?.text ?? ''}”长 ${step.candidate?.length ?? 0} 格；${bestText}。`;
+  } else if (step.type === 'found') {
+    windowSummary = `答案更新为“${step.candidate?.text ?? ''}”（${step.candidate?.length ?? 0} 格）。继续移出左端，验证还能否更短。`;
+  } else if (step.type === 'move-left') {
+    const decision = leftDecision?.kind === 'removable'
+      ? `移走后仍有足够的“${leftDecision.char}”，覆盖条件不会破坏。`
+      : leftDecision?.kind === 'irrelevant'
+        ? `“${leftDecision.char}”不属于需求，移走不会影响覆盖。`
+        : `“${leftDecision?.char ?? step.currentChar}”是满足需求所需的字符，移走后会失去覆盖。`;
+    windowSummary = `${decision} L 从 ${step.left - 1} 移到 ${step.left}，接下来更新需求桶。`;
+  } else if (step.type === 'shrink') {
+    const char = step.delta?.char ?? step.currentChar ?? '';
+    const count = step.window.get(char) ?? 0;
+    const required = step.need.get(char);
+    windowSummary = required === undefined
+      ? `“${char}”不在 t 中，已从左边移出；valid 仍是 ${step.valid}/${step.need.size}，可以继续收缩。`
+      : count >= required
+        ? `移出一个“${char}”后还剩 ${count}/${required}，需求仍满足；valid 不变，可以继续收缩。`
+        : `移出一个“${char}”后只剩 ${count}/${required}；下一步把这类字符从 valid 中扣除。`;
+  } else if (step.type === 'invalidate') {
+    windowSummary = `“${step.currentChar}”少于需求，窗口失去覆盖；暂停收缩，重新扩张 R。`;
+  } else {
+    windowSummary = covered
+      ? `当前窗口“${s.slice(step.left, right)}”覆盖了 t，继续比较候选并尝试收缩。`
+      : `当前窗口“${s.slice(step.left, right)}”还未覆盖 t；${deficits.join('、') || '继续扫描字符'}。`;
+  }
+
   return {
     s,
     t,
     step,
+    windowSummary,
     left: step.left,
     right,
     cells,

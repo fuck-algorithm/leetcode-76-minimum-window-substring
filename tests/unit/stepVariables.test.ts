@@ -14,13 +14,14 @@ describe('selectStepVariables', () => {
     }
   });
 
-  it('emphasizes the changing variable for each semantic operation', () => {
+  it('explains what the values mean and what action follows', () => {
     const find = (type: string) => selectStepVariables(steps.find((step) => step.type === type)!);
-    expect(find('read').map(({ name }) => name)).toContain('currentChar');
-    expect(find('expand').map(({ name }) => name)).toContain('window[char]');
-    expect(find('match').map(({ name }) => name)).toContain('valid');
-    expect(find('compare').map(({ name }) => name)).toContain('candidate');
-    expect(find('move-left').map(({ name }) => name)).toContain('left');
-    expect(find('complete').map(({ name }) => name)).toContain('result');
+    expect(find('read').find(({ name }) => name === '正在看')?.value).toContain('s[');
+    expect(find('expand').map(({ name }) => name)).toContain('窗口');
+    expect(find('match').map(({ name }) => name)).toContain('达标种类');
+    expect(find('compare').find(({ name }) => name === '判断')?.value).toContain('保存');
+    expect(find('move-left').find(({ name }) => name === '移出前 → 后')?.value).toBe('2 → 1 / 1');
+    expect(find('move-left').find(({ name }) => name === '覆盖结果')?.value).toContain('仍满足');
+    expect(find('complete').find(({ name }) => name === '最终答案')?.value).toContain('A');
   });
 });

@@ -13,6 +13,20 @@ const makeModel = (stepType: string) => {
 };
 
 describe('buildViewModel', () => {
+  it('每类步骤都补充“现在发生什么/接下来做什么”的窗口摘要', () => {
+    const steps = generateMinWindowSteps('AXAB', 'AB');
+    const summary = (type: string) => {
+      const step = steps.find((item) => item.type === type)!;
+      return buildViewModel('AXAB', 'AB', step).windowSummary;
+    };
+    expect(summary('read')).toContain('检查 s[');
+    expect(summary('skip')).toContain('检查 s[');
+    expect(summary('compare')).toContain('候选');
+    expect(summary('move-left')).toContain('L 从');
+    expect(summary('invalidate')).toContain('失去覆盖');
+    expect(summary('complete')).toContain('扫描结束');
+  });
+
   it('需求桶按字符排序，并给出窗口计数与达标标记', () => {
     const model = makeModel('expand');
     expect(model.buckets.map((b) => b.char)).toEqual(['A', 'B', 'C']);

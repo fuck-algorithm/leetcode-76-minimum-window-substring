@@ -34,6 +34,7 @@ export interface AlgorithmStep {
     start: number;
     minLen: number | string;
     currentChar?: string;
+    source: string;
     windowStr: string;
     needStr: string;
   };
@@ -70,8 +71,8 @@ export function describeDeficits(need: Map<string, number>, window: Map<string, 
 /**
  * 生成最小覆盖子串算法的教学步骤快照。
  *
- * 节奏约定：读取与计入/越过分开成步；窗口覆盖后依次是
- * 「比较候选 → 记录答案（可能省略）→ 移出左端」，让指针、频次变化逐帧可见。
+ * 节奏约定：保留“读取字符”独立帧；非目标字符在越过帧同时留痕并移动 R，
+ * 目标字符的指针、频次、valid 仍分步更新；覆盖后再比较候选并尝试收缩。
  */
 export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
   if (!s || !t) return [];
@@ -98,6 +99,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
       start,
       minLen: minLen === Infinity ? '∞' : minLen,
       currentChar: step.currentChar,
+      source: s,
       windowStr: formatFrequencyMap(window),
       needStr: formatFrequencyMap(need),
     };
@@ -136,21 +138,14 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
     });
 
     if (!isRelevant) {
+      right++;
       addStep({
         type: 'skip',
-        operation: '判定为非目标字符',
-        narration: `s[${index}]="${char}" 不在 need 中；它不会改变窗口频次或 valid，下一步让 R 越过它。`,
+        operation: '越过非目标字符',
+        narration: `因为 s[${index}]="${char}" 不在 need 里，所以不改变窗口频次；R 越过它移到 ${right}，继续寻找缺少的字符。`,
         currentChar: char,
         currentIndex: index,
         skipped: { from: index, to: index },
-      });
-      right++;
-      addStep({
-        type: 'advance',
-        operation: 'R 越过非目标字符',
-        narration: `R 从 ${index} 移到 ${right}；s[${index}]="${char}" 留在已扫描区域，窗口计数不变。`,
-        currentChar: char,
-        currentIndex: index,
       });
       continue;
     }

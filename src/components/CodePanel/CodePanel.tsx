@@ -18,7 +18,7 @@ const STEP_LABELS: Record<string, string> = {
   init: '初始化需求',
   read: '读取右端字符',
   advance: '移动右指针',
-  skip: '判定非目标字符',
+  skip: '越过非目标字符',
   expand: '更新窗口频次',
   match: '更新需求达标数',
   compare: '比较候选窗口',

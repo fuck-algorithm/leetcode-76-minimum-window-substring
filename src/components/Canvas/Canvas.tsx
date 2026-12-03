@@ -82,7 +82,8 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription, ste
         <g ref={rootRef} className="canvas-root" />
       </svg>
       <section className="canvas-step-explainer" aria-live="polite" aria-label="当前步骤说明">
-        <p>{stepDescription ?? '点击下一步，观察窗口如何先扩张到覆盖 t，再收缩到最短。'}</p>
+        <p className="window-summary">{model?.windowSummary ?? '先满足 t 中每种字符的需求，再比较并缩短窗口。'}</p>
+        <p className="step-narration">{stepDescription ?? '点击下一步，观察窗口如何先扩张到覆盖 t，再收缩到最短。'}</p>
       </section>
     </div>
   );

@@ -101,14 +101,13 @@ describe('generateMinWindowSteps', () => {
     expect(steps[4].valid).toBe(1);
   });
 
-  it('非目标字符的判定、R 移动、已扫描留痕分别成步', () => {
+  it('非目标字符读取后单独越过并留下扫描记录', () => {
     const steps = generateMinWindowSteps('AXB', 'AB');
     const index = steps.findIndex((step) => step.type === 'read' && step.currentIndex === 1);
-    expect(steps.slice(index, index + 3).map((step) => step.type)).toEqual(['read', 'skip', 'advance']);
+    expect(steps.slice(index, index + 2).map((step) => step.type)).toEqual(['read', 'skip']);
     expect(steps[index].right).toBe(1);
-    expect(steps[index + 1].right).toBe(1);
+    expect(steps[index + 1].right).toBe(2);
     expect(steps[index + 1].skipped).toEqual({ from: 1, to: 1 });
-    expect(steps[index + 2].right).toBe(2);
   });
 
   it('左缩时将 L 移动、频次减少与覆盖失效分开记录', () => {

@@ -688,7 +688,7 @@ function renderFooter(layers: ReturnType<typeof ensureLayers>, model: ViewModel,
       ? `✓ 最终答案「${model.step.result}」· 长度 ${model.step.minLen} · 区间 [${model.step.minStart}, ${model.step.minStart + model.step.minLen})`
       : '✕ 没有任何子串能覆盖 t'
     : model.covered
-      ? `✓ 窗口覆盖 t（valid ${model.valid}/${model.needSize}）→ 可以收缩`
+      ? '✓ 已凑齐需求：现在检查左端能否安全移除'
       : `✕ 还不能覆盖 · 还缺 ${model.deficits.length ? model.deficits.join('、') : '—'}`;
 
   const chip = layers.labels.selectAll<SVGTextElement, string>('text.footer-chip')
