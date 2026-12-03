@@ -392,7 +392,7 @@ function renderBuckets(layers: ReturnType<typeof ensureLayers>, model: ViewModel
     .attr('data-matched', (d) => (d.matched ? 'true' : 'false'));
 
   const validText = layers.buckets.selectAll<SVGTextElement, string>('text.valid-text')
-    .data([`valid ${model.valid}/${model.needSize}`]);
+    .data([`满足需求的字符种类 ${model.valid}/${model.needSize}`]);
   validText.enter().append('text').attr('class', 'valid-text').attr('font-weight', '700');
   validText
     .merge(validText as never)

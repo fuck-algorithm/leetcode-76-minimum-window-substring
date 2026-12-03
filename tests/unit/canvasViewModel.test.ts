@@ -30,12 +30,12 @@ describe('buildViewModel', () => {
       const step = steps.find((item) => item.type === type)!;
       return buildViewModel('AXAB', 'AB', step).windowSummary;
     };
-    expect(summary('read')).toContain('检查 s[');
-    expect(summary('skip')).toContain('检查 s[');
+    expect(summary('read')).toContain('当前子串');
+    expect(summary('skip')).toContain('跳过后子串');
     expect(summary('compare')).toContain('候选');
-    expect(summary('move-left')).toContain('L 从');
-    expect(summary('invalidate')).toContain('失去覆盖');
-    expect(summary('complete')).toContain('扫描结束');
+    expect(summary('move-left')).toContain('移除');
+    expect(summary('invalidate')).toContain('目标字符不够');
+    expect(summary('complete')).toContain('最终答案');
   });
 
   it('需求桶按字符排序，并给出窗口计数与达标标记', () => {

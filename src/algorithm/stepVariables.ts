@@ -15,8 +15,8 @@ export function selectStepVariables(step: AlgorithmStep): StepVariable[] {
     case 'init':
       return [
         { name: 't（目标）', value: `“${variables.needStr}”` },
-        { name: 'valid', value: `${variables.valid}/${step.need.size} 类达标` },
-        { name: '窗口', value: '空' },
+        { name: '已满足的字符种类', value: `${variables.valid}/${step.need.size}` },
+        { name: '当前子串', value: '空' },
       ];
     case 'read':
       return [
@@ -37,7 +37,7 @@ export function selectStepVariables(step: AlgorithmStep): StepVariable[] {
         { name: '窗口', value: `[${step.left}, ${step.right}) = “${source.slice(step.left, step.right)}”` },
         { name: `${currentChar ?? '字符'} 计数`, value: frequency ?? variables.windowStr },
         { name: '需求', value: `${delta?.required ?? 0} 个` },
-        { name: '达标种类', value: `${variables.valid}/${step.need.size}` },
+        { name: '已满足的字符种类', value: `${variables.valid}/${step.need.size}` },
       ];
     case 'compare':
       return [

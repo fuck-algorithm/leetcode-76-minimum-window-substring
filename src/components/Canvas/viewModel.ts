@@ -203,51 +203,55 @@ export function buildViewModel(s: string, t: string, step: AlgorithmStep): ViewM
   let windowSummary: string;
   if (step.type === 'complete') {
     windowSummary = step.result
-      ? `扫描结束，最短覆盖子串是“${step.result}”（${step.minLen} 格）。`
-      : `扫描结束仍未凑齐 t 的全部需求，因此没有覆盖子串。`;
+      ? `最终答案：“${step.result}” · ${step.minLen} 个字符`
+      : '没有找到满足目标的子串';
   } else if (step.type === 'init') {
-    windowSummary = `目标 t = “${t}”。先找齐每种字符的需求，valid 必须达到 ${step.need.size} 才能开始收缩。`;
-  } else if (step.type === 'read' || step.type === 'skip') {
+    windowSummary = `目标：${[...step.need.entries()].map(([char, count]) => `${char} × ${count}`).join('、')} · 从左到右收集，凑齐后再缩短`;
+  } else if (step.type === 'read') {
     const char = step.currentChar ?? '';
     windowSummary = step.need.has(char)
-      ? `检查 s[${step.currentIndex}] = “${char}”：need 需要 ${step.need.get(char)} 个；窗口当前有 ${step.window.get(char) ?? 0} 个。`
-      : `检查 s[${step.currentIndex}] = “${char}”：t 不需要它，读过后直接越过，不计入窗口频次。`;
+      ? `当前子串：“${s.slice(step.left, right)}” · “${char}”还需 ${Math.max(0, (step.need.get(char) ?? 0) - (step.window.get(char) ?? 0))} 个`
+      : `当前子串：“${s.slice(step.left, right)}” · 目标还缺 ${deficits.join('、') || '目标字符'}`;
+  } else if (step.type === 'skip') {
+    windowSummary = `跳过后子串仍是：“${s.slice(step.left, right)}” · 下一格：${right < s.length ? `“${s[right]}”` : '扫描结束'}`;
   } else if (step.type === 'advance') {
-    windowSummary = `R 已移动到 ${right}（下一格待读）；窗口范围是 [${step.left}, ${right})。`;
+    windowSummary = `子串现在是：“${s.slice(step.left, right)}” · 接着更新“${step.currentChar ?? ''}”的数量`;
   } else if (step.type === 'expand' || step.type === 'match') {
     const char = step.delta?.char ?? step.currentChar ?? '';
     const count = step.window.get(char) ?? 0;
     const required = step.need.get(char) ?? 0;
     windowSummary = count >= required
-      ? `“${char}”已满足 ${count}/${required} 个需求；达标字符 ${step.valid}/${step.need.size}。现在判断整个窗口是否已覆盖 t。`
-      : `“${char}”还差 ${required - count} 个；已达标字符 ${step.valid}/${step.need.size}，继续移动 R 找缺少的字符。`;
+      ? `子串：“${s.slice(step.left, right)}” · “${char}”已够 ${count}/${required} · 已满足 ${step.valid}/${step.need.size} 类`
+      : `子串：“${s.slice(step.left, right)}” · “${char}”还差 ${required - count} 个 · 继续找目标字符`;
   } else if (step.type === 'compare') {
-    const bestText = step.previousBest ? `当前最短是“${s.slice(step.previousBest.start, step.previousBest.start + step.previousBest.length)}”（${step.previousBest.length} 格）` : '当前还没有答案';
-    windowSummary = `${step.isNewBest ? '窗口已覆盖 t' : '窗口仍覆盖 t'}，候选“${step.candidate?.text ?? ''}”长 ${step.candidate?.length ?? 0} 格；${bestText}。`;
+    const bestText = step.previousBest ? `旧答案“${s.slice(step.previousBest.start, step.previousBest.start + step.previousBest.length)}”(${step.previousBest.length})` : '还没有旧答案';
+    const candidateLength = step.candidate?.length ?? 0;
+    windowSummary = step.isNewBest
+      ? `候选 ${candidateLength} 个字符 < ${step.previousBest?.length ?? '无'} · 保存为最短答案`
+      : `候选 ${candidateLength} 个字符 · 不短于${bestText} · 保留旧答案`;
   } else if (step.type === 'found') {
-    windowSummary = `答案更新为“${step.candidate?.text ?? ''}”（${step.candidate?.length ?? 0} 格）。继续移出左端，验证还能否更短。`;
+    windowSummary = `已保存：“${step.candidate?.text ?? ''}”(${step.candidate?.length ?? 0} 个字符) · 继续尝试缩短`;
   } else if (step.type === 'move-left') {
-    const decision = leftDecision?.kind === 'removable'
-      ? `移走后仍有足够的“${leftDecision.char}”，覆盖条件不会破坏。`
-      : leftDecision?.kind === 'irrelevant'
-        ? `“${leftDecision.char}”不属于需求，移走不会影响覆盖。`
-        : `“${leftDecision?.char ?? step.currentChar}”是满足需求所需的字符，移走后会失去覆盖。`;
-    windowSummary = `${decision} L 从 ${step.left - 1} 移到 ${step.left}，接下来更新需求桶。`;
+    const char = leftDecision?.char ?? step.currentChar ?? '';
+    const remaining = step.need.has(char) ? (step.window.get(char) ?? 0) - 1 : null;
+    const required = step.need.get(char);
+    const result = required === undefined ? '移除不会影响目标' : remaining! < required ? '移除后会缺少目标字符' : '移除后仍满足目标';
+    windowSummary = `移除“${char}”后：${result} · 先看剩余数量`;
   } else if (step.type === 'shrink') {
     const char = step.delta?.char ?? step.currentChar ?? '';
     const count = step.window.get(char) ?? 0;
     const required = step.need.get(char);
     windowSummary = required === undefined
-      ? `“${char}”不在 t 中，已从左边移出；valid 仍是 ${step.valid}/${step.need.size}，可以继续收缩。`
+      ? `移除了非目标字符“${char}” · 目标数量不变，可以继续缩短`
       : count >= required
-        ? `移出一个“${char}”后还剩 ${count}/${required}，需求仍满足；valid 不变，可以继续收缩。`
-        : `移出一个“${char}”后只剩 ${count}/${required}；下一步把这类字符从 valid 中扣除。`;
+        ? `移除“${char}”后还有 ${count}/${required} 个 · 仍满足，可以继续缩短`
+        : `移除“${char}”后只有 ${count}/${required} 个 · 下一步宣布窗口失效`;
   } else if (step.type === 'invalidate') {
-    windowSummary = `“${step.currentChar}”少于需求，窗口失去覆盖；暂停收缩，重新扩张 R。`;
+    windowSummary = `移除“${step.currentChar}”后目标字符不够 · 停止左移，重新向右收集`;
   } else {
     windowSummary = covered
-      ? `当前窗口“${s.slice(step.left, right)}”覆盖了 t，继续比较候选并尝试收缩。`
-      : `当前窗口“${s.slice(step.left, right)}”还未覆盖 t；${deficits.join('、') || '继续扫描字符'}。`;
+      ? `当前子串：“${s.slice(step.left, right)}” · 已包含全部目标，可以尝试缩短`
+      : `当前子串：“${s.slice(step.left, right)}” · 还缺 ${deficits.join('、') || '目标字符'}`;
   }
 
   const phase: TeachingPhase = step.type === 'init'

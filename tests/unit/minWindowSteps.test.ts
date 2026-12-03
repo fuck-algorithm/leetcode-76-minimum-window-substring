@@ -61,15 +61,14 @@ describe('generateMinWindowSteps', () => {
     }
   });
 
-  it('每个步骤都有 operation 与 narration，且解说文字不重复', () => {
+  it('每个步骤都有可读解说，避免内部变量把教学文本主导', () => {
     const steps = generateMinWindowSteps('ADOBECODEBANC', 'ABC');
-    const narrations = new Set<string>();
     for (const step of steps) {
       expect(step.operation.length).toBeGreaterThan(0);
       expect(step.narration.length).toBeGreaterThan(8);
-      narrations.add(`${step.type}:${step.narration}`);
+      expect(step.narration).not.toMatch(/\b(?:need|window|valid|minLen|start)\s*[=<>]/);
+      expect(step.anchorIds.length).toBeGreaterThan(0);
     }
-    for (const step of steps) expect(step.anchorIds.length).toBeGreaterThan(0);
   });
 
   it('窗口边界始终合法：0 ≤ left ≤ right ≤ s.length', () => {

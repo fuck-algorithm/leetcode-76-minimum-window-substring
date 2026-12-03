@@ -121,7 +121,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
   addStep({
     type: 'init',
     operation: '初始化需求',
-    narration: `把 t = "${t}" 拆成 ${need.size} 份需求：${[...need.entries()].map(([c, n]) => `${c} 要 ${n} 个`).join('、')}。窗口还是空的，valid = 0/${need.size}。`,
+    narration: `目标是从 s 中找一段最短子串，至少包含：${[...need.entries()].map(([c, n]) => `${c} ${n} 个`).join('、')}。现在还没有收进任何字符。`,
   });
 
   while (right < s.length) {
@@ -132,7 +132,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
     addStep({
       type: 'read',
       operation: '读取右端字符',
-      narration: `R 指向 s[${index}]="${char}"；先检查它是否属于 t 的需求，再决定计入还是越过。`,
+      narration: `右边界 R 读到第 ${index + 1} 个字符“${char}”。先检查目标是否需要它，再决定是否纳入当前子串。`,
       currentChar: char,
       currentIndex: index,
     });
@@ -142,7 +142,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
       addStep({
         type: 'skip',
         operation: '越过非目标字符',
-        narration: `因为 s[${index}]="${char}" 不在 need 里，所以不改变窗口频次；R 越过它移到 ${right}，继续寻找缺少的字符。`,
+        narration: `“${char}”不是目标需要的字符，因此跳过，不放进当前子串；R 移到第 ${right + 1} 个位置，继续寻找缺少的字符。`,
         currentChar: char,
         currentIndex: index,
         skipped: { from: index, to: index },
@@ -154,7 +154,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
     addStep({
       type: 'advance',
       operation: 'R 前进一格',
-      narration: `s[${index}]="${char}" 属于 need；R 从 ${index} 移到 ${right}，接下来更新窗口频次。`,
+      narration: `“${char}”是目标需要的字符；先把 R 移过它，让当前子串包含 s[${index}]，接着再增加它的计数。`,
       currentChar: char,
       currentIndex: index,
     });
@@ -168,7 +168,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
     addStep({
       type: 'expand',
       operation: wasMatched ? '加入冗余副本' : '增加窗口频次',
-      narration: `把 s[${index}]="${char}" 计入窗口，${char} 的频次从 ${before} 变为 ${after}；valid 仍为 ${valid}/${need.size}。`,
+      narration: `当前子串中的“${char}”从 ${before} 个变成 ${after} 个。${wasMatched ? '需求早已满足，这是多余副本。' : nowMatched ? '这一类字符刚刚达到目标数量。' : `这一类字符还需要 ${required - after} 个。`}`,
       currentChar: char,
       currentIndex: index,
       delta: { char, before, after, required },
@@ -179,7 +179,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
       addStep({
         type: 'match',
         operation: '该字符需求达标',
-        narration: `${char} 的窗口频次达到需求 ${required}，把这一类字符计入 valid；valid 现在是 ${valid}/${need.size}。`,
+        narration: `“${char}”现在有 ${required} 个，达到目标数量；已满足目标的字符种类增加到 ${valid}/${need.size}。`,
         currentChar: char,
         currentIndex: index,
         delta: { char, before, after, required },
@@ -197,8 +197,8 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
         type: 'compare',
         operation: improves ? '候选更短' : '候选不优',
         narration: improves
-          ? `窗口 [${left}, ${right}) = "${candidateText}" 已覆盖 t，长度 ${candidateLength}${previousBest ? ` < 历史最优 ${previousBest.length}` : '，此前还没有答案'}，值得记录。`
-          : `窗口 [${left}, ${right}) = "${candidateText}" 已覆盖 t，但长度 ${candidateLength} 不小于历史最优 ${previousBest!.length}，跳过不记。`,
+          ? `当前子串“${candidateText}”包含目标要求的所有字符，共 ${candidateLength} 个字符${previousBest ? `，比之前最短的 ${previousBest.length} 个更短` : '，这是第一个可行答案'}，先保存它。`
+          : `当前子串“${candidateText}”虽然包含全部目标字符，但有 ${candidateLength} 个字符，不比已有的 ${previousBest!.length} 个更短，因此保留旧答案。`,
         currentChar: s[left],
         currentIndex: left,
         candidate,
@@ -213,7 +213,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
         addStep({
           type: 'found',
           operation: '记录最短答案',
-          narration: `记下答案：start = ${start}、minLen = ${minLen}，最优子串 "${candidateText}"。接着移走左端字符，看还能不能更短。`,
+          narration: `暂存当前最短答案“${candidateText}”，长度 ${minLen}。接下来从左边移走一个字符，看看能否再缩短。`,
           currentChar: s[left],
           currentIndex: left,
           candidate,
@@ -232,7 +232,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
       addStep({
         type: 'move-left',
         operation: 'L 前进一格',
-        narration: `决定尝试缩短窗口，L 从 ${removedIndex} 移到 ${left}；现在处理刚离开左边界的 s[${removedIndex}]="${removed}"。`,
+        narration: `尝试缩短当前子串：左边界 L 移到第 ${left} 个字符，准备移出最左边的“${removed}”，检查它是否必需。`,
         currentChar: removed,
         currentIndex: removedIndex,
         delta,
@@ -245,7 +245,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
         addStep({
           type: 'shrink',
           operation: '减少窗口频次',
-          narration: `从窗口计数中减去 s[${removedIndex}]="${removed}"；${removed} 的频次从 ${before} 变为 ${after}，valid 暂为 ${valid}/${need.size}。`,
+          narration: `移除最左边的“${removed}”后，它在当前子串中从 ${before} 个变为 ${after} 个；检查剩余数量是否还达到目标。`,
           currentChar: removed,
           currentIndex: removedIndex,
           delta,
@@ -265,7 +265,7 @@ export function generateMinWindowSteps(s: string, t: string): AlgorithmStep[] {
         addStep({
           type: 'invalidate',
           operation: '覆盖条件失效',
-          narration: `移出后 ${removed} 只有 ${after}/${required} 个，低于需求；valid 降到 ${valid}/${need.size}，窗口不再覆盖 t。`,
+          narration: `移走“${removed}”后只剩 ${after} 个，少于目标需要的 ${required} 个；当前子串不再符合要求，停止向左缩短。`,
           currentChar: removed,
           currentIndex: removedIndex,
           delta,

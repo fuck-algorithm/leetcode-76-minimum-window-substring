@@ -92,7 +92,7 @@ const HelpPanel: React.FC<HelpPanelProps> = ({ onClose }) => {
               </div>
               <div className="help-control-item">
                 <span className="help-icon">▣</span>
-                <span><strong>valid 计量点</strong>：几个点就是几种字符达标（不是字符总数），右侧写 <code>valid x / n</code>，与代码里的 valid 同步。</span>
+                <span><strong>已满足的字符种类</strong>：例如 2/3 表示 t 中 3 类字符已有 2 类达到所需数量；每行需求桶填满一行，就让计数加 1。代码变量名叫 <code>valid</code>。</span>
               </div>
               <div className="help-control-item">
                 <span className="help-icon">L</span>
