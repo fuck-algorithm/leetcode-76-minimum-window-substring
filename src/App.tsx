@@ -26,7 +26,9 @@ const App: React.FC = () => {
   const [showTutorial, setShowTutorial] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showThoughts, setShowThoughts] = useState(false);
-  const [canvasFocus, setCanvasFocus] = useState(false);
+  const [canvasFocus, setCanvasFocus] = useState(() =>
+    window.matchMedia('(max-width: 900px) and (max-height: 500px)').matches,
+  );
 
   // 检查是否首次访问
   useEffect(() => {
