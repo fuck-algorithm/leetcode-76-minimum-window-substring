@@ -13,6 +13,17 @@ const makeModel = (stepType: string) => {
 };
 
 describe('buildViewModel', () => {
+  it('把每一步归入清晰的算法阶段', () => {
+    const steps = generateMinWindowSteps('AXAB', 'AB');
+    const phase = (type: string) => buildViewModel('AXAB', 'AB', steps.find((item) => item.type === type)!).phase;
+    expect(phase('init')).toBe('准备目标');
+    expect(phase('read')).toBe('向右收集');
+    expect(phase('compare')).toBe('检查并记录');
+    expect(phase('found')).toBe('检查并记录');
+    expect(phase('move-left')).toBe('向左缩短');
+    expect(phase('complete')).toBe('返回答案');
+  });
+
   it('每类步骤都补充“现在发生什么/接下来做什么”的窗口摘要', () => {
     const steps = generateMinWindowSteps('AXAB', 'AB');
     const summary = (type: string) => {

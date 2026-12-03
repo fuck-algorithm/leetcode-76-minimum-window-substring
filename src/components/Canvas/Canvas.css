@@ -10,7 +10,7 @@
   overflow: hidden;
 }
 
-/* 头部：左边图例、右边本步操作名，单行不换行 */
+/* 头部：图例、当前操作和专注模式开关共用一行。 */
 .canvas-head {
   display: flex;
   align-items: center;
@@ -18,6 +18,24 @@
   gap: 8px;
   flex: 0 0 auto;
   padding: 4px 10px 2px;
+}
+
+.canvas-focus-toggle {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 9px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.canvas-focus-toggle.active {
+  color: #111827;
+  background: #fbbf24;
+  border-color: #fbbf24;
 }
 
 .canvas-legend {
@@ -57,6 +75,57 @@
   white-space: nowrap;
 }
 
+/* 固定流程路线图：持续说明当前在收集、比较还是缩短。 */
+.algorithm-roadmap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 2px 8px 5px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.roadmap-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.roadmap-phase b {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #475569;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.roadmap-phase.active {
+  color: #fde68a;
+}
+
+.roadmap-phase.active b {
+  color: #111827;
+  background: #fbbf24;
+  border-color: #fbbf24;
+}
+
+.roadmap-phase.done {
+  color: #6ee7b7;
+}
+
+.roadmap-phase.done b {
+  color: #a7f3d0;
+  border-color: #34d399;
+}
+
 /* 画布主体：占满头部与解说条之间的全部空间 */
 .algorithm-canvas {
   display: block;
@@ -87,13 +156,25 @@
 }
 
 .canvas-step-explainer .window-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   color: #fbbf24;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  white-space: nowrap;
+}
+
+.window-summary strong {
+  flex: 0 0 auto;
+  color: #fde68a;
+  font-weight: 800;
+}
+
+.window-summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .canvas-step-explainer .step-narration {
@@ -118,6 +199,23 @@
 @media (max-width: 768px) {
   .canvas-container {
     min-height: 260px;
+  }
+
+  .algorithm-roadmap {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+
+  .roadmap-phase {
+    gap: 3px;
+    padding: 3px 4px;
+    font-size: 8px;
+  }
+
+  .roadmap-phase b {
+    width: 12px;
+    height: 12px;
+    font-size: 8px;
   }
 
   .canvas-head {

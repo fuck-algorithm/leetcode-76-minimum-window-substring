@@ -51,10 +51,14 @@ export interface AnswerDatum {
   previousLength: number | null;
 }
 
+export type TeachingPhase = '准备目标' | '向右收集' | '检查并记录' | '向左缩短' | '返回答案';
+
 export interface ViewModel {
   s: string;
   t: string;
   step: AlgorithmStep;
+  /** 当前处于算法的哪段流程，帮助观众保留全局路线图。 */
+  phase: TeachingPhase;
   /** 教学层的当前窗口“接下来做什么”摘要，而不是泛化状态统计。 */
   windowSummary: string;
   left: number;
@@ -246,10 +250,23 @@ export function buildViewModel(s: string, t: string, step: AlgorithmStep): ViewM
       : `当前窗口“${s.slice(step.left, right)}”还未覆盖 t；${deficits.join('、') || '继续扫描字符'}。`;
   }
 
+  const phase: TeachingPhase = step.type === 'init'
+    ? '准备目标'
+    : step.type === 'complete'
+      ? '返回答案'
+      : step.type === 'compare' || step.type === 'found'
+        ? '检查并记录'
+        : step.type === 'move-left' || step.type === 'shrink' || step.type === 'invalidate'
+          ? '向左缩短'
+          : covered
+            ? '向左缩短'
+            : '向右收集';
+
   return {
     s,
     t,
     step,
+    phase,
     windowSummary,
     left: step.left,
     right,

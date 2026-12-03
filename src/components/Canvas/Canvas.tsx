@@ -12,9 +12,11 @@ interface CanvasProps {
   currentStep: AlgorithmStep | null;
   stepDescription?: string;
   stepIndex: number;
+  focusMode: boolean;
+  onToggleFocus: () => void;
 }
 
-const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription, stepIndex }) => {
+const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription, stepIndex, focusMode, onToggleFocus }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const rootRef = useRef<SVGGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -70,6 +72,9 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription, ste
   return (
     <div className="canvas-container" ref={containerRef}>
       <header className="canvas-head">
+        <button className={`canvas-focus-toggle ${focusMode ? 'active' : ''}`} onClick={onToggleFocus} aria-pressed={focusMode} title="放大算法画布，暂时隐藏代码面板">
+          {focusMode ? '退出专注' : '专注画布'}
+        </button>
         <div className="canvas-legend" aria-label="图例">
           <span className="legend-item"><i className="swatch swatch-window" />窗口内</span>
           <span className="legend-item"><i className="swatch swatch-best" />历史最优</span>
@@ -78,11 +83,21 @@ const Canvas: React.FC<CanvasProps> = ({ s, t, currentStep, stepDescription, ste
         </div>
         <span className="canvas-step-kicker">{currentStep?.operation ?? '等待开始'}</span>
       </header>
+      <nav className="algorithm-roadmap" aria-label="算法流程">
+        {(['准备目标', '向右收集', '检查并记录', '向左缩短', '返回答案'] as const).map((phase, index, phases) => {
+          const activeIndex = phases.indexOf(model?.phase ?? '准备目标');
+          return (
+            <span key={phase} className={`roadmap-phase ${activeIndex === index ? 'active' : ''} ${index < activeIndex ? 'done' : ''}`}>
+              <b>{index + 1}</b>{phase}
+            </span>
+          );
+        })}
+      </nav>
       <svg ref={svgRef} className="algorithm-canvas" role="img" aria-label="滑动窗口算法画布">
         <g ref={rootRef} className="canvas-root" />
       </svg>
       <section className="canvas-step-explainer" aria-live="polite" aria-label="当前步骤说明">
-        <p className="window-summary">{model?.windowSummary ?? '先满足 t 中每种字符的需求，再比较并缩短窗口。'}</p>
+        <p className="window-summary"><strong>{model?.phase ?? '准备目标'}</strong><span>{model?.windowSummary ?? '先满足 t 中每种字符的需求，再比较并缩短窗口。'}</span></p>
         <p className="step-narration">{stepDescription ?? '点击下一步，观察窗口如何先扩张到覆盖 t，再收缩到最短。'}</p>
       </section>
     </div>

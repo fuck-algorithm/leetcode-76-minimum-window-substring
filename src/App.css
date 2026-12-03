@@ -175,6 +175,22 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  transition: grid-template-columns 180ms ease;
+}
+
+.main.canvas-focus .main-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.main.canvas-focus .right-panel {
+  display: none;
+}
+
+.main.canvas-focus .input-panel {
+  flex: 0 0 auto;
+  max-height: 42px;
+  overflow: hidden;
+  opacity: 0.75;
 }
 
 .left-panel {
@@ -239,6 +255,10 @@
     grid-template-rows: minmax(180px, 1fr) clamp(120px, 22vh, 180px);
     min-height: 0;
     overflow: hidden;
+  }
+
+  .main.canvas-focus .main-content {
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .left-panel {

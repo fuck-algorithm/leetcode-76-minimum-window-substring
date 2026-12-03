@@ -26,6 +26,7 @@ const App: React.FC = () => {
   const [showTutorial, setShowTutorial] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showThoughts, setShowThoughts] = useState(false);
+  const [canvasFocus, setCanvasFocus] = useState(false);
 
   // 检查是否首次访问
   useEffect(() => {
@@ -150,7 +151,7 @@ const App: React.FC = () => {
         onShowAlgorithmThoughts={() => setShowThoughts(true)}
       />
 
-      <main className="main">
+      <main className={`main ${canvasFocus ? 'canvas-focus' : ''}`}>
         <div className="container">
           <div className="input-panel">
             <div className="input-group">
@@ -202,6 +203,8 @@ const App: React.FC = () => {
                 currentStep={currentStepData}
                 stepIndex={currentStep}
                 stepDescription={currentStepData?.narration ?? currentStepData?.description}
+                focusMode={canvasFocus}
+                onToggleFocus={() => setCanvasFocus((value) => !value)}
               />
             </div>
 
