@@ -16,12 +16,12 @@ describe('selectStepVariables', () => {
 
   it('explains what the values mean and what action follows', () => {
     const find = (type: string) => selectStepVariables(steps.find((step) => step.type === type)!);
-    expect(find('read').find(({ name }) => name === '正在看')?.value).toContain('s[');
-    expect(find('expand').map(({ name }) => name)).toContain('窗口');
-    expect(find('match').map(({ name }) => name)).toContain('已满足的字符种类');
-    expect(find('compare').find(({ name }) => name === '判断')?.value).toContain('保存');
-    expect(find('move-left').find(({ name }) => name === '移出前 → 后')?.value).toBe('2 → 1 / 1');
-    expect(find('move-left').find(({ name }) => name === '覆盖结果')?.value).toContain('仍满足');
-    expect(find('complete').find(({ name }) => name === '最终答案')?.value).toContain('A');
+    expect(find('read').find(({ name }) => name === '正在看')?.value).toContain('字符');
+    expect(find('expand').map(({ name }) => name)).toContain('当前子串');
+    expect(find('match').map(({ name }) => name)).toContain('已凑齐种类');
+    expect(find('compare').find(({ name }) => name === '结果')?.value).toContain('记下');
+    expect(find('move-left').find(({ name }) => name === '移出前 → 后')?.value).toBe('2 → 1 个 / 需要 1 个');
+    expect(find('move-left').find(({ name }) => name === '接下来')?.value).toContain('仍满足');
+    expect(find('complete').find(({ name }) => name === '最短子串')?.value).toContain('A');
   });
 });

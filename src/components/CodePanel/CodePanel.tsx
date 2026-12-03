@@ -15,18 +15,18 @@ interface CodePanelProps {
 }
 
 const STEP_LABELS: Record<string, string> = {
-  init: '初始化需求',
-  read: '读取右端字符',
-  advance: '移动右指针',
-  skip: '越过非目标字符',
-  expand: '更新窗口频次',
-  match: '更新需求达标数',
-  compare: '比较候选窗口',
-  found: '记录最短答案',
-  'move-left': '移动左指针',
-  shrink: '减少窗口频次',
-  invalidate: '覆盖条件失效',
-  complete: '完成',
+  init: '先看目标要什么',
+  read: '看下一个字符',
+  advance: '把字符纳入当前子串',
+  skip: '跳过不需要的字符',
+  expand: '更新目标字符数量',
+  match: '这种字符已经够了',
+  compare: '比较哪段更短',
+  found: '保存目前最短的一段',
+  'move-left': '尝试从左边缩短',
+  shrink: '移除最左边的字符',
+  invalidate: '目标字符不够了，停止缩短',
+  complete: '最短答案找到了',
 };
 
 const CodePanel: React.FC<CodePanelProps> = ({ currentStep }) => {

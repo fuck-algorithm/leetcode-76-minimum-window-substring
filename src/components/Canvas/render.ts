@@ -263,7 +263,7 @@ function renderPointers(layers: ReturnType<typeof ensureLayers>, model: ViewMode
       x: Math.max(14, Math.min(layout.width - 14, leftX)),
       fill: COLORS.window.fill,
       textFill: '#111827',
-      label: compositePointerText('L', '窗口起点（含）', model.leftDecision, layout, true),
+      label: compositePointerText('左边界', '起点（包含）', model.leftDecision, layout, true),
       data: model.step.left.toString(),
     },
     {
@@ -271,7 +271,7 @@ function renderPointers(layers: ReturnType<typeof ensureLayers>, model: ViewMode
       x: Math.max(14, Math.min(layout.width - 14, rightX)),
       fill: COLORS.best.stroke,
       textFill: '#ecfdf5',
-      label: compositePointerText('R', '下一个待读（不含）', null, layout, false),
+      label: compositePointerText('右边界', '下一个要看（不包含）', null, layout, false),
       data: model.right.toString(),
     },
   ];
@@ -342,7 +342,7 @@ function compositePointerText(
   layout: Layout,
   isLeft: boolean,
 ): string {
-  const base = `${tag} ${suffix}`;
+  const base = isLeft ? `${tag}（L）${suffix}` : `${tag}（R）${suffix}`;
   if (!isLeft) return layout.compact ? tag : base;
   if (!decision || layout.compact) return base;
   const mark = { removable: '✓ 可移', blocking: '✕ 移走即失效', irrelevant: '✓ 无关可移' }[decision.kind];
@@ -376,7 +376,7 @@ function renderBuckets(layers: ReturnType<typeof ensureLayers>, model: ViewModel
   const dotsTotal = model.needSize * dotPitch;
   const dotsX0 = layout.compact
     ? layout.width / 2 - (dotsTotal + 8 + estimateW(`valid ${model.valid}/${model.needSize}`, layout.labelFont)) / 2
-    : 24 + estimateW('需求桶 · 每个槽位对应 t 里的一个字符，槽位填满即达标', layout.labelFont) + 16;
+    : 24 + estimateW('目标字符清单 · 每一格代表要找到的一个字符，整行填满才算够', layout.labelFont) + 16;
   const validDotEnter = validDots.enter()
     .append('circle')
     .attr('class', 'valid-dot');
@@ -392,7 +392,7 @@ function renderBuckets(layers: ReturnType<typeof ensureLayers>, model: ViewModel
     .attr('data-matched', (d) => (d.matched ? 'true' : 'false'));
 
   const validText = layers.buckets.selectAll<SVGTextElement, string>('text.valid-text')
-    .data([`满足需求的字符种类 ${model.valid}/${model.needSize}`]);
+    .data([`${model.valid}/${model.needSize} 类字符已满足目标`]);
   validText.enter().append('text').attr('class', 'valid-text').attr('font-weight', '700');
   validText
     .merge(validText as never)
@@ -688,7 +688,7 @@ function renderFooter(layers: ReturnType<typeof ensureLayers>, model: ViewModel,
       ? `✓ 最终答案「${model.step.result}」· 长度 ${model.step.minLen} · 区间 [${model.step.minStart}, ${model.step.minStart + model.step.minLen})`
       : '✕ 没有任何子串能覆盖 t'
     : model.covered
-      ? '✓ 已凑齐需求：现在检查左端能否安全移除'
+      ? '✓ 目标字符已找齐 · 可以尝试缩短'
       : `✕ 目标还没找齐 · ${model.deficits.length ? model.deficits.join('、') : '继续检查字符'}`;
 
   const chip = layers.labels.selectAll<SVGTextElement, string>('text.footer-chip')
